@@ -1,23 +1,409 @@
-<!doctype html><html lang=tr><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Sanayi • Apex</title>
-<style>
-*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none}
-body{margin:0;background:#192333;color:white;font: bold 13px Arial;overflow:hidden}
-canvas{display:block}header,footer,aside{position:fixed;display:flex;gap:10px;align-items:center}
-header{top:16px;left:4%;right:4%}footer{bottom:max(20px,env(safe-area-inset-bottom));left:4%;right:4%;align-items:end}
-section,button{background:#101b2bdd;border:1px solid #ffffff40;border-radius:15px;padding:11px 16px;color:white;font:inherit;box-shadow:0 4px 16px #12213922}
-b{font:italic 900 21px Arial;letter-spacing:-1px}i{color:#d6ff42}small{display:block;color:#c4cdda;font-size:10px;letter-spacing:1px}
-#clock{font-variant-numeric:tabular-nums;margin-right:auto}
-button{cursor:pointer;font-size:20px;height:48px;min-width:48px;padding:8px}
-footer button{width:clamp(58px,10vw,92px);height:clamp(72px,14vh,96px);font-size:30px}
-#gas{background:#d6ff42;color:#15212c;height:clamp(96px,19vh,130px)}
-#brake,#gas,#slide{font-size:13px}#slide{margin-left:auto;height:54px}
-button.on,button:active{transform:scale(.92);filter:brightness(1.6);outline:2px solid white}
-aside{bottom:26px;left:50%;transform:translateX(-50%);flex-direction:column;gap:5px;text-shadow:0 2px 5px #122334}
-#speed{font-size:52px;line-height:1}#msg{position:fixed;top:24%;width:100%;text-align:center;font:italic 900 22px Arial;text-shadow:0 2px 6px #172432}
-@media(max-width:730px){aside{bottom:145px}#speed{font-size:34px}footer{gap:5px}header{gap:5px}section{padding:9px}b{font-size:16px}button{min-width:40px}#brand small{display:none}}
-@media(max-height:500px){aside{bottom:12px}footer button{width:8vw}#speed{font-size:31px}}
-</style>
-<header><section id=brand><b>SANAYİ<i> //</i></b><small>APEX • 01</small></section><section id=clock><small id=lap>TUR 01</small><span id=time>00.00</span></section><button id=cam aria-label=Kamera>◉</button><button id=reset aria-label=Sıfırla>↻</button></header>
-<div id=msg></div><aside><b id=speed>0</b><i id=gear>1 • KM/H</i></aside>
-<footer><button id=left>‹</button><button id=right>›</button><button id=slide>DRİFT</button><button id=brake>FREN<br>↓</button><button id=gas>GAZ<br>↑</button></footer>
-<script src="three.js"></script><script src="game.js"></script></html>
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sanayi Sim • DOSAB</title>
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <meta name="theme-color" content="#0d151e" />
+    <link rel="icon" href="./assets/192.png" />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="apple-touch-icon" href="./assets/180.png" />
+    <style>
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+      body {
+        margin: 0;
+        background: #101923;
+        color: white;
+        overflow: hidden;
+        font:
+          600 13px Arial,
+          sans-serif;
+        overscroll-behavior: none;
+      }
+      #hud {
+        position: fixed;
+        inset: max(14px, env(safe-area-inset-top))
+          max(18px, env(safe-area-inset-right))
+          max(14px, env(safe-area-inset-bottom))
+          max(18px, env(safe-area-inset-left));
+        user-select: none;
+        touch-action: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+      }
+      header,
+      footer,
+      .row,
+      nav {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      header {
+        align-items: start;
+      }
+      footer {
+        position: absolute;
+        bottom: 0;
+        width: 100%;
+        align-items: end;
+      }
+      button,
+      .card,
+      .file {
+        background: #0b1624e8;
+        border: 1px solid #ffffff32;
+        color: white;
+        border-radius: 14px;
+        box-shadow: 0 4px 15px #0002;
+      }
+      button,
+      .file {
+        height: 46px;
+        min-width: 46px;
+        padding: 0 14px;
+        font: bold 13px Arial;
+        cursor: pointer;
+        touch-action: none;
+      }
+      button:active,
+      .held,
+      .hot {
+        background: #fa602a !important;
+        border-color: #ff945a;
+      }
+      #map {
+        width: 110px;
+        height: 110px;
+        display: block;
+        border-radius: 15px;
+        border: 2px solid #ffffff54;
+      }
+      a {
+        font-size: 10px;
+        color: white;
+        text-shadow: 0 1px 3px black;
+      }
+      #location {
+        padding: 11px 15px;
+        margin-right: auto;
+      }
+      small {
+        display: block;
+        letter-spacing: 1.6px;
+        font-size: 10px;
+        color: #bfcddd;
+        margin-bottom: 4px;
+      }
+      em {
+        font-style: italic;
+        color: #ff7846;
+      }
+      #dash {
+        position: absolute;
+        bottom: 0;
+        left: 32%;
+        transform: translateX(-50%);
+        padding: 10px 16px;
+        width: 185px;
+      }
+      #speed {
+        font: italic 900 48px/1 Arial;
+        letter-spacing: -2px;
+      }
+      #gear {
+        font: bold 23px Arial;
+        margin-left: auto;
+        color: #ff7944;
+      }
+      #bar {
+        height: 5px;
+        background: #56616a;
+        margin: 7px 0;
+        border-radius: 5px;
+        overflow: hidden;
+      }
+      #rpm {
+        height: 100%;
+        background: #ff6430;
+      }
+      #dir button {
+        height: 88px;
+        width: 82px;
+        font-size: 33px;
+      }
+      #drive {
+        margin-left: auto;
+        align-items: end;
+      }
+      #drive .pedal {
+        height: 125px;
+        width: 70px;
+        background:
+          linear-gradient(to top, #f26532 var(--v, 0%), transparent 0),
+          #0c1725db;
+      }
+      #drive #gas {
+        height: 155px;
+        border: 2px solid #ff7944;
+      }
+      #stack {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 6px;
+      }
+      #stack button {
+        padding: 0 7px;
+        font-size: 12px;
+      }
+      #stack button:nth-child(-n + 2) {
+        font-size: 21px;
+      }
+      #notice {
+        position: absolute;
+        left: 50%;
+        top: 24%;
+        transform: translateX(-50%);
+        padding: 12px 18px;
+        text-align: center;
+      }
+      #notice:empty {
+        display: none;
+      }
+      dialog {
+        width: min(680px, 96vw);
+        max-height: 92dvh;
+        border: 1px solid #394558;
+        border-radius: 22px;
+        background: #111b29;
+        color: white;
+        padding: 0 20px 20px;
+      }
+      dialog::backdrop {
+        background: #040813aa;
+      }
+      nav {
+        position: sticky;
+        top: 0;
+        background: #111b29;
+        padding: 15px 0;
+        z-index: 1;
+      }
+      h2 {
+        margin: 0 auto 0 0;
+        font-style: italic;
+      }
+      summary {
+        cursor: pointer;
+        padding: 16px 0;
+        color: #ff905f;
+        font-size: 15px;
+      }
+      details {
+        border-top: 1px solid #ffffff26;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+        gap: 15px;
+        padding: 0 0 18px;
+      }
+      input,
+      select {
+        width: 100%;
+        accent-color: coral;
+        color-scheme: dark;
+        margin: 6px 0 0;
+        height: 28px;
+      }
+      input[type="checkbox"] {
+        width: 22px;
+        display: block;
+      }
+      output {
+        float: right;
+        color: #ff9961;
+      }
+      .file {
+        display: inline-flex;
+        align-items: center;
+      }
+      #tools {
+        flex-wrap: wrap;
+        padding-bottom: 15px;
+      }
+      p {
+        color: #b4c1ce;
+        line-height: 1.6;
+      }
+      @media (max-width: 850px), (max-height: 510px) {
+        #map {
+          width: 80px;
+          height: 80px;
+        }
+        #location {
+          padding: 8px;
+          font-size: 11px;
+        }
+        #dash {
+          width: 127px;
+          padding: 7px 11px;
+          left: 30%;
+        }
+        #speed {
+          font-size: 33px;
+        }
+        #dash small {
+          font-size: 9px;
+          letter-spacing: 0.4px;
+        }
+        #dir button {
+          width: 59px;
+          height: 68px;
+        }
+        #drive .pedal {
+          height: 94px;
+          width: 54px;
+          padding: 0;
+        }
+        #drive #gas {
+          height: 117px;
+        }
+        #stack button {
+          height: 40px;
+          padding: 0 4px;
+          min-width: 39px;
+          font-size: 10px;
+        }
+        header,
+        footer,
+        .row {
+          gap: 5px;
+        }
+        button {
+          min-width: 40px;
+          padding: 0 8px;
+          height: 40px;
+        }
+      }
+      @media (max-width: 620px) {
+        #dash {
+          bottom: 138px;
+          left: 50%;
+        }
+        #dir button {
+          width: 45px;
+        }
+        #drive .pedal {
+          width: 42px;
+        }
+        #location {
+          position: absolute;
+          top: 111px;
+        }
+        header > div:first-child {
+          margin-right: auto;
+        }
+        #hud {
+          left: max(7px, env(safe-area-inset-left));
+          right: max(7px, env(safe-area-inset-right));
+        }
+        #notice {
+          top: 31%;
+        }
+      }
+      @media (max-height: 400px) and (min-width: 621px) {
+        #dash {
+          bottom: 0;
+          left: 31%;
+          width: 112px;
+        }
+        #location {
+          display: none;
+        }
+        header > div:first-child {
+          margin-right: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="hud">
+      <header>
+        <div>
+          <canvas id="map" width="240" height="240"></canvas
+          ><a href="https://www.openstreetmap.org/copyright" target="_blank"
+            >© OpenStreetMap</a
+          >
+        </div>
+        <div class="card" id="location">
+          <small><em>///</em> DOSAB • BURSA</small><span id="street"></span>
+        </div>
+        <button id="sun" aria-label="Gece">☾</button
+        ><button id="wet">Kuru</button><button id="view">Kamera</button
+        ><button id="reset" aria-label="Onar ve başa dön">↻</button
+        ><button class="hot" id="open">Garaj</button>
+      </header>
+      <div class="card" id="notice">Sanayi hazırlanıyor…</div>
+      <footer>
+        <div id="dir" class="row">
+          <button id="left">‹</button><button id="right">›</button>
+        </div>
+        <div class="card" id="dash">
+          <div class="row">
+            <b id="speed">0</b><small>KM/H</small><b id="gear">1</b>
+          </div>
+          <div id="bar"><div id="rpm"></div></div>
+          <small id="rev"></small>
+        </div>
+        <div class="row" id="drive">
+          <div id="stack">
+            <button id="down">−</button><button id="up">+</button
+            ><button id="clutch">Debriyaj</button
+            ><button id="hand">El freni</button>
+          </div>
+          <button id="brake" class="pedal">FREN</button
+          ><button id="gas" class="pedal">GAZ</button>
+        </div>
+      </footer>
+    </div>
+    <dialog id="garage">
+      <nav>
+        <h2>GAR<span style="color: coral">AJ</span> / 16</h2>
+        <button id="stock">Stok</button
+        ><button id="close" class="hot">Sürüşe dön</button>
+      </nav>
+      <div class="row" id="tools">
+        <label class="file"
+          >Model Yükle (.glb)<input
+            hidden
+            type="file"
+            id="model"
+            accept=".glb,.gltf" /></label
+        ><label class="file"
+          >Setup al<input hidden type="file" id="load" accept=".json" /></label
+        ><button id="save">Setup indir</button
+        ><button id="original">S16'ya dön</button>
+      </div>
+      <p id="info"></p>
+      <div id="settings"></div>
+      <p>
+        WASD / Oklar • Boşluk el freni • Shift debriyaj • Q/E vites • C kamera •
+        R onarım • G garaj. Geri için durup iki kez vites düşür. Pedalların üstü
+        tam gaz veya tam fren. Parmakla aşağı kaydırarak azalt.
+      </p>
+    </dialog>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
