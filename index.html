@@ -1,0 +1,23 @@
+<!doctype html><html lang=tr><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Sanayi • Apex</title>
+<style>
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none}
+body{margin:0;background:#192333;color:white;font: bold 13px Arial;overflow:hidden}
+canvas{display:block}header,footer,aside{position:fixed;display:flex;gap:10px;align-items:center}
+header{top:16px;left:4%;right:4%}footer{bottom:max(20px,env(safe-area-inset-bottom));left:4%;right:4%;align-items:end}
+section,button{background:#101b2bdd;border:1px solid #ffffff40;border-radius:15px;padding:11px 16px;color:white;font:inherit;box-shadow:0 4px 16px #12213922}
+b{font:italic 900 21px Arial;letter-spacing:-1px}i{color:#d6ff42}small{display:block;color:#c4cdda;font-size:10px;letter-spacing:1px}
+#clock{font-variant-numeric:tabular-nums;margin-right:auto}
+button{cursor:pointer;font-size:20px;height:48px;min-width:48px;padding:8px}
+footer button{width:clamp(58px,10vw,92px);height:clamp(72px,14vh,96px);font-size:30px}
+#gas{background:#d6ff42;color:#15212c;height:clamp(96px,19vh,130px)}
+#brake,#gas,#slide{font-size:13px}#slide{margin-left:auto;height:54px}
+button.on,button:active{transform:scale(.92);filter:brightness(1.6);outline:2px solid white}
+aside{bottom:26px;left:50%;transform:translateX(-50%);flex-direction:column;gap:5px;text-shadow:0 2px 5px #122334}
+#speed{font-size:52px;line-height:1}#msg{position:fixed;top:24%;width:100%;text-align:center;font:italic 900 22px Arial;text-shadow:0 2px 6px #172432}
+@media(max-width:730px){aside{bottom:145px}#speed{font-size:34px}footer{gap:5px}header{gap:5px}section{padding:9px}b{font-size:16px}button{min-width:40px}#brand small{display:none}}
+@media(max-height:500px){aside{bottom:12px}footer button{width:8vw}#speed{font-size:31px}}
+</style>
+<header><section id=brand><b>SANAYİ<i> //</i></b><small>APEX • 01</small></section><section id=clock><small id=lap>TUR 01</small><span id=time>00.00</span></section><button id=cam aria-label=Kamera>◉</button><button id=reset aria-label=Sıfırla>↻</button></header>
+<div id=msg></div><aside><b id=speed>0</b><i id=gear>1 • KM/H</i></aside>
+<footer><button id=left>‹</button><button id=right>›</button><button id=slide>DRİFT</button><button id=brake>FREN<br>↓</button><button id=gas>GAZ<br>↑</button></footer>
+<script src="three.js"></script><script src="game.js"></script></html>
