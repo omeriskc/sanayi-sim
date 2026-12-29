@@ -3,7 +3,7 @@ self.oninstall = (e) =>
   e.waitUntil(
     caches
       .open(key)
-      .then((c) => c.addAll(["./", ...FILES]))
+      .then((c) => c.addAll(["./", ...FILES].map(path => new Request(new URL(path,self.registration.scope), {cache:"reload"}))))
       .then(() => self.skipWaiting()),
   );
 self.onactivate = (e) =>

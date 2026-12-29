@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sanayi Sim • Güncelle</title>
+<style>
+body{margin:0;background:radial-gradient(ellipse at top,#2a3943,#0b1015);color:#fff;font:16px system-ui;min-height:100dvh;display:grid;place-items:center}
+main{padding:30px;width:min(80vw,385px)}
+strong{letter-spacing:3px;color:#ffce88;font-size:12px}h1{font-size:30px;letter-spacing:-1px}p{color:#c7d2dc;line-height:1.55}
+progress{width:100%;accent-color:#ffce88}a{color:#ffce88}
+</style>
+<main><strong>DOSAB　 /　 V2.1</strong><h1>Sanayi Sim</h1>
+<progress></progress><p id="status">Güncel oyun dosyaları yükleniyor. İndirme tamamlandığında sürüş başlayacak.</p>
+<a href="./">Mevcut sürümü aç</a></main>
+<script>
+async function update(){
+ const url=new URL('./',location.href)
+ url.search=location.search
+ if(!('serviceWorker' in navigator)){location.replace(url);return}
+ const worker=navigator.serviceWorker
+ let registration=await worker.register('./sw.js',{updateViaCache:'none'})
+ if(!registration.installing&&!registration.waiting)await registration.update()
+ const next=registration.installing||registration.waiting||registration.active
+ if(!next)throw Error('missing')
+ await new Promise((resolve,reject)=>{
+ const check=()=>{
+ if(next.state==='activated')resolve()
+ if(next.state==='redundant')reject(Error('failed'))
+ }
+ next.addEventListener('statechange',check)
+ check()
+ })
+ location.replace(url)
+}
+update().catch(()=>{
+ document.querySelector('progress').hidden=true
+ document.querySelector('#status').textContent='Güncelleme yüklenemedi. İnternet bağlantını ve boş alanı kontrol edip sayfayı yenile.'
+})
+</script>
+</html>

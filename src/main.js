@@ -110,7 +110,7 @@ async function boot() {
   let last = performance.now(),
     acc = 0,
     next = 0;
-  $("notice").textContent = "";
+  tell("V2.1 · " + c.name + (fallback ? " · Concept gövde" : ""));
   function frame(t) {
     let dt = Math.min(0.1, (t - last) * 0.001);
     last = t;
@@ -142,7 +142,7 @@ async function boot() {
   }
   requestAnimationFrame(frame);
   if ("serviceWorker" in navigator)
-    navigator.serviceWorker.register("./sw.js").catch(console.warn);
+    navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(console.warn);
 }
 boot().catch((e) => {
   console.error(e);

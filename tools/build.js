@@ -5,6 +5,7 @@ fs.rmSync("dist", { recursive: true, force: true });
 fs.mkdirSync("dist/draco", { recursive: true });
 for (let path of [
   "index.html",
+  "guncelle.html",
   "game.css",
   "manifest.json",
   "assets",
