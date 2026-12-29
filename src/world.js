@@ -1,6 +1,7 @@
+import { avenue, inAvenue, kerb } from "./avenue.js";
 import { emitter } from "./emission.js";
 import { surfaces } from "./surfaces.js";
-import { district } from "./district.js";
+import { district, sign } from "./district.js";
 import * as T from "three";
 const { sin, cos, hypot, min, max, abs, atan2 } = Math;
 export function distance(x, z, { a, b, dx, dz, len }) {
@@ -52,12 +53,16 @@ export async function world(scene) {
       let dx = (x - a) / len,
         dz = (z - b) / len,
         r = atan2(dx, dz);
-      segments.push({ a, b, dx, dz, len, width, name });
+      const main =
+        name === "Mustafa Karaer Caddesi" &&
+        inAvenue((x + a) * 0.5, (z + b) * 0.5);
+      const span = main ? 8.45 : width;
+      segments.push({ a, b, dx, dz, len, width: span, name });
       box(
         (a + x) / 2,
         -0.034 + (index++ % 9) * 0.0004,
         (z + b) / 2,
-        width,
+        span,
         0.06,
         len + 1.8,
         width < 10 ? patch : asphalt,
@@ -66,9 +71,11 @@ export async function world(scene) {
       for (let j = 3; j < len; j += 10) {
         let X = a + dx * j,
           Z = b + dz * j;
+        if (main && Math.abs(X - 130) < 9) continue;
         if (width >= 10) box(X, 0.004, Z, 0.105, 0.008, 3.8, 0xe4d5b8, r);
         for (let s of [-1, 1]) {
-          let l = s * (width / 2 - 0.35);
+          if (main && s === 1) continue;
+          let l = s * (span / 2 - 0.35);
           if (j + 5 < len)
             box(X + dz * l, 0.003, Z - dx * l, 0.1, 0.01, 9.95, 0xc7bc9c, r);
         }
@@ -76,6 +83,7 @@ export async function world(scene) {
       for (let j = 17; j < len - 6; j += 42) {
         let X = a + dx * j + dz * (width / 2 + 1),
           Z = b + dz * j - dx * (width / 2 + 1);
+        if (inAvenue(X, Z)) continue;
         poles.push([X, Z]);
         box(X, 4, Z, 0.24, 8, 0.24, 0x515457);
         box(X - dz, 8, Z + dx, 2.4, 0.11, 0.12, 0x313840, r);
@@ -156,6 +164,7 @@ export async function world(scene) {
       box(x, 0.114, z + j, 1.2, 0.012, 0.47, 0x151a20);
   }
   district(scene, box, obstacle, clear, matsPBR);
+  avenue(scene, box, obstacle, clear, matsPBR, segments, poles, lamp, sign);
   const holes = [
     [41, 2.69],
     [132, 0.5],
@@ -191,7 +200,9 @@ export async function world(scene) {
       m === wall ||
       m === matsPBR.brick ||
       m === matsPBR.trim_01 ||
-      m === mats[0x515457];
+      m === mats[0x515457] ||
+      m === mats[0x5a6268] ||
+      m === mats[0x272e33];
     o.receiveShadow = true;
     scene.add(o);
   }
@@ -224,7 +235,7 @@ export async function world(scene) {
       for (let [a, b] of humps)
         if (abs(z - b) < 4 && abs(x - a) < 0.7)
           return 0.105 * cos((x - a) * 2.244) ** 2;
-      return 0;
+      return kerb(x, z);
     },
     update(car, wet, night) {
       let { x, z } = car;

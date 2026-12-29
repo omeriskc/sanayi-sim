@@ -497,3 +497,23 @@ a {
     font-size: 31px;
   }
 }
+@media (max-width: 640px) and (orientation: landscape) {
+  #dash {
+    left: 34%;
+    bottom: 0;
+    min-width: 98px;
+    padding: 6px;
+  }
+  #speed {
+    font-size: 25px;
+  }
+  #rev {
+    font-size: 7px;
+  }
+  #gear {
+    font-size: 16px;
+  }
+  #dash small {
+    letter-spacing: 0;
+  }
+}

@@ -61,9 +61,16 @@ export function ui(c, car, settings, loadModel, reset, camera) {
     delete panels.Aktarma.drive;
     delete panels.Aktarma.frontTorque;
   }
+  const modeUrl = new URL(location.href);
+  const lite = modeUrl.searchParams.get("lite") === "1";
+  modeUrl.searchParams.set("lite", lite ? "0" : "1");
+  $("quality").textContent = lite ? "Tam grafikle aç" : "Hafif modda aç";
+  $("quality").onclick = () => (location.href = modeUrl.href);
   $("profile").value = c.engine;
   $("profile").onchange = (e) => {
-    location.href = "./?car=" + encodeURIComponent(e.target.value);
+    const url = new URL(location.href);
+    url.searchParams.set("car", e.target.value);
+    location.href = url.href;
   };
   $("lamp").onclick = () => {
     car().lights = !car().lights;

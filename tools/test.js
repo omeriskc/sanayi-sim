@@ -35,6 +35,11 @@ globalThis.document = {
   createElement: () => ({
     getContext: () => ({
       fillRect() {},
+      strokeRect() {},
+      beginPath() {},
+      arc() {},
+      fill() {},
+      lineTo() {},
       fillText() {},
       createRadialGradient: () => ({ addColorStop() {} }),
     }),
@@ -60,7 +65,7 @@ function vertices() {
 }
 let pos = vertices();
 model.damage(a, -0.5, -2, 28);
-assert(!model.parts.bumper_f.visible);
+assert.equal(model.parts.bumper_f.parent, scene);
 assert.equal(scene.children.length, 3);
 assert(a.w[0].bend < 0);
 assert.notDeepEqual(pos, vertices());
@@ -118,3 +123,42 @@ for (let cyl of [4, 6, 8]) {
   );
 }
 console.log("AudioWorklet • 4/6/8 cylinders OK");
+
+// Drive into a physical sign at 133 km/h and exercise repeated repairs.
+import { TextureLoader, Texture } from "three";
+import { world } from "../src/world.js";
+const fetch0 = globalThis.fetch,
+  load0 = TextureLoader.prototype.load;
+globalThis.fetch = async (path) => ({
+  json: async () => JSON.parse(fs.readFileSync(path, "utf8")),
+});
+TextureLoader.prototype.load = () => new Texture();
+const map = await world(new Scene());
+globalThis.fetch = fetch0;
+TextureLoader.prototype.load = load0;
+const controls = { gas: 0, clutch: 0, steer: 0, hand: 0, brake: 0 };
+const orig = model.parts.hood.parent;
+for (let cycle = 0; cycle < 10; cycle++) {
+  const test = new Vehicle(c);
+  Object.assign(test, { x: 9.4, z: 6.55, heading: Math.PI / 2, forward: 37 });
+  test.w.forEach((w) => (w.spin = 37 / c.radius));
+  let hit = 0;
+  for (let i = 0; i < 320; i++) {
+    if (i % 4 === 0) map.update(test, cycle % 3, false);
+    test.step(1 / 240, controls, map);
+    map.collide(test, (x, z, v) => {
+      hit = Math.max(hit, v);
+      model.damage(test, x, z, v);
+    });
+    if (i % 4 === 0) model.update(test, 0, 1 / 60);
+  }
+  assert(hit > 30 && test.x < 9.4 && Number.isFinite(test.speed));
+  assert.equal(model.parts.hood.parent, scene);
+  for (let i = 0; i < 4; i++) model.damage(test, 0.4, 2.12, 24);
+  assert.equal(scene.children.length, 4);
+  model.restore();
+  assert.equal(model.parts.hood.parent, orig);
+  assert.equal(scene.children.length, 1);
+  assert.deepEqual(vertices(), pos);
+}
+console.log("10 sign crashes, reverse impacts and repairs OK");

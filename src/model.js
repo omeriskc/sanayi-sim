@@ -1,3 +1,4 @@
+import { crumpleZone } from "./damage.js";
 import { emitter } from "./emission.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
@@ -62,7 +63,6 @@ export async function rig(c, file, dir) {
     fit = new T.Group(),
     parts = {},
     wheels = [],
-    damageable = [],
     lost = [],
     tails = [],
     debris = [];
@@ -209,9 +209,7 @@ export async function rig(c, file, dir) {
   if (parts.steering_wheel)
     parts.steering_wheel.userData.home =
       parts.steering_wheel.quaternion.clone();
-  body.traverse((o) => {
-    if (o.isMesh && !o.isSkinnedMesh) damageable.push(o);
-  });
+  const panels = crumpleZone(body);
   let plate = new T.Mesh(
     new T.PlaneGeometry(0.55, 0.134),
     new T.MeshBasicMaterial(),
@@ -287,17 +285,15 @@ export async function rig(c, file, dir) {
   }
   settings();
   function restore() {
-    for (let chunk of debris.splice(0)) chunk.mesh.removeFromParent();
-    for (let o of damageable)
-      if (o.userData.original) {
-        o.geometry.attributes.position.array.set(o.userData.original);
-        o.geometry.attributes.position.needsUpdate = true;
-        o.geometry.computeVertexNormals();
-      }
-    for (let o of lost.splice(0)) {
-      o.visible = true;
-      o.position.copy(o.userData.pos);
-      o.rotation.copy(o.userData.rot);
+    debris.length = 0;
+    panels.reset();
+    for (const { o, parent, position, quaternion, scale } of lost
+      .splice(0)
+      .reverse()) {
+      parent.add(o);
+      o.position.copy(position);
+      o.quaternion.copy(quaternion);
+      o.scale.copy(scale);
     }
     plate.visible = true;
     front.visible = c.frontPlate;
@@ -308,58 +304,31 @@ export async function rig(c, file, dir) {
     settings,
     restore,
     damage(a, x, z, speed) {
-      root.updateMatrixWorld(true);
-      const point = new T.Vector3(x, 0.65, z),
-        local = new T.Vector3(),
-        inv = root.matrixWorld.clone().invert();
-      for (let o of damageable) {
-        if (!o.userData.original) {
-          o.geometry = o.geometry.clone();
-          let source = o.geometry.attributes.position;
-          if (source.isInterleavedBufferAttribute || source.normalized) {
-            let plain = new T.Float32BufferAttribute(
-              new Float32Array(source.count * 3),
-              3,
-            );
-            for (let j = 0; j < source.count; j++)
-              plain.setXYZ(j, source.getX(j), source.getY(j), source.getZ(j));
-            o.geometry.setAttribute("position", plain);
-          }
-          o.userData.original = o.geometry.attributes.position.array.slice();
-        }
-        let mat = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld),
-          back = mat.clone().invert(),
-          pos = o.geometry.attributes.position;
-        for (let i = 0; i < pos.count; i++) {
-          local.fromBufferAttribute(pos, i).applyMatrix4(mat);
-          let d = local.distanceTo(point);
-          if (d > 1.28) continue;
-          let crush = Math.min(0.28, speed * 0.014) * (1 - d / 1.28) ** 2;
-          local.x -= crush * x;
-          local.z -= crush * z;
-          local.y += crush * Math.sin(local.x * 17) * 0.44;
-          local.applyMatrix4(back);
-          pos.setXYZ(i, local.x, local.y, local.z);
-        }
-        pos.needsUpdate = true;
-        o.geometry.computeVertexNormals();
-      }
+      panels.dent(x, z, speed);
       if (Math.abs(z) > 1.38)
         for (let id of z > 0 ? ["bumper_r"] : ["bumper_f", "hood"]) {
           let o = parts[id];
-          if (!o || speed < 7) continue;
-          if (!lost.includes(o)) {
-            o.userData.pos = o.position.clone();
-            o.userData.rot = o.rotation.clone();
-            lost.push(o);
+          if (
+            !o ||
+            speed < 7 ||
+            !root.parent ||
+            debris.some((d) => d.mesh === o)
+          )
+            continue;
+          if (!lost.some((item) => item.o === o)) {
+            lost.push({
+              o,
+              parent: o.parent,
+              position: o.position.clone(),
+              quaternion: o.quaternion.clone(),
+              scale: o.scale.clone(),
+            });
+            o.rotation.x += id === "hood" ? 0.16 : 0.059;
           }
-          o.rotation.x += id === "hood" ? 0.16 : 0.059;
-          if (o.visible && speed > (id === "hood" ? 23 : 16)) {
-            // Clone just the detached assembly, preserving the transform at impact.
-            let mesh = o.clone(true);
-            o.updateWorldMatrix(true, true);
-            o.matrixWorld.decompose(mesh.position, mesh.quaternion, mesh.scale);
-            root.parent.add(mesh);
+          if (speed > (id === "hood" ? 23 : 16)) {
+            // Transfer the actual part instead of recursively cloning its metadata.
+            const mesh = o;
+            root.parent.attach(mesh);
             let bounds = new T.Box3().setFromObject(mesh);
             debris.push({
               mesh,
@@ -369,7 +338,7 @@ export async function rig(c, file, dir) {
               vx: Math.sin(a.heading) * a.forward * 0.32,
               vz: -Math.cos(a.heading) * a.forward * 0.32,
             });
-            o.visible = false;
+
             if (id === "bumper_r") plate.visible = false;
             if (id === "bumper_f") front.visible = false;
           }

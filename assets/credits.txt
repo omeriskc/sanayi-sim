@@ -33,3 +33,10 @@ Three.js and addons (MIT) see three.txt
 Google Draco (Apache-2.0) see assets/draco-license.txt
 Basis Universal (Apache-2.0) https://github.com/BinomialLLC/basis_universal
 Meshoptimizer (MIT) see assets/meshoptimizer.txt
+
+Street planting rendered in Blender from CC0 models by Poly Haven
+https://polyhaven.com/a/tree_small_02
+https://polyhaven.com/a/shrub_02
+Pavement and verge textures, CC0
+https://polyhaven.com/a/concrete_pavement_02
+https://polyhaven.com/a/grass_ground

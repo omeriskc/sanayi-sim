@@ -128,3 +128,13 @@ git push origin main
 - 240 Hz sabit fizik adımı, dört yaylanmayan kütle, birleşik kayma için basitleştirilmiş Magic Formula, yük transferi, diferansiyel ve debriyaj hesabı kullanılır. Gövde temasları daire ve yönlü kutularla yaklaşık çözülür. Uygun mesh'lerde yerel ezilme ve kopma vardır. Tam yumuşak gövde, takla ve çok cisimli mafsal çözümü bulunmaz.
 - ACES, HDR ortam ışığı, 2048 gölgeler, temas gölgesi, değişken görüş açısı ve HDR destekliyse seçici parlama, hafif lens işlemleri, radyal hız bulanıklığı ve FXAA uygulanır. Uygun masaüstlerinde yerel yansıma küpü yaklaşık 38 metrede bir yenilenir. Mobilde sabit çevre yansıması kullanılır. Performans cihaz ve model boyutuna bağlıdır.
 - AudioWorklet silindir ateşleme darbelerini ve rezonansları üretir. Egzoz, emiş, turbo, lastik, süspansiyon ve darbe sesleri sentetiktir. Gerçek araç kaydı içermez.
+
+## V2.2 · Çarpışmalar ve ana cadde
+
+[Önbelleği güncelle](https://omeriskc.github.io/sanayi-sim/guncelle.html) · [Hafif mod](https://omeriskc.github.io/sanayi-sim/?lite=1)
+
+Hafif mod 1024 gölge haritası, daha kısa görüş mesafesi ve azaltılmış ekran çözünürlüğü kullanır. HDR son işlem zincirini devreden çıkarır. Garajdan grafik modu değiştirmek sayfayı yeniler. İlk önce kaydetmek istediğiniz ayarları indirin.
+
+Darbe hesapları yükleme sırasında hazırlanmış konum tamponlarına uygulanır. Büyük modlarda deformasyon için 450.000 köşe noktası bütçesi vardır. Kısa süre içinde birden fazla temas olursa gövde için en şiddetli darbe işlenir. Her temas fizik çözümüne katılır. Kopan parçalar kopyalanmadan sahneye taşınır. R veya ↻ ile araç ve parçalar geri yüklenir.
+
+Mustafa Karaer Caddesi'nde orta refüj, yaya geçişleri, yönlendirme, kaldırımlar, tabela ve atölye ayrıntıları bulunur. Bitki görselleri Blender'da Poly Haven varlıklarından üretildi. Yerleştirmeler temsilidir.

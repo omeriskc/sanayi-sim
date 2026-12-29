@@ -16,8 +16,9 @@ async function boot() {
   const { renderer, scene, draw, lighting } = await display();
   enableKTX(renderer);
   let wet = 0,
-    mode = 0,
+    mode = 1,
     view = 0;
+  lighting(mode);
   $("sun").onclick = () => {
     if (!a) return;
     mode = (mode + 1) % 3;
@@ -45,7 +46,13 @@ async function boot() {
   );
   if (fallback) c.model = "../concept.glb";
 
+  let pending = null,
+    lastHit = -Infinity,
+    disabled = false;
   function reset() {
+    pending = null;
+    lastHit = -Infinity;
+    disabled = false;
     const lamps = a?.lights ?? mode === 2;
     a = new Vehicle(c);
     a.lights = lamps;
@@ -104,13 +111,26 @@ async function boot() {
     () => (view = (view + 1) % 4),
   );
   const damage = (x, z, v) => {
-    model.damage(a, x, z, v);
-    if (v > 8) tell("Hasar • ↻ ile onar");
+    if (!disabled && (!pending || v > pending.v)) pending = { x, z, v };
   };
+  function applyImpact() {
+    if (!pending || a.time - lastHit < 0.16) return;
+    const { x, z, v } = pending;
+    pending = null;
+    lastHit = a.time;
+    try {
+      model.damage(a, x, z, v);
+      if (v > 8) tell("Hasar • ↻ ile onar");
+    } catch (e) {
+      disabled = true;
+      console.error("Hasar görseli devre dışı", e);
+      tell("Hasar görüntüsü durduruldu • ↻ ile onar");
+    }
+  }
   let last = performance.now(),
     acc = 0,
     next = 0;
-  tell("V2.1 · " + c.name + (fallback ? " · Concept gövde" : ""));
+  tell("V2.2 · " + c.name + (fallback ? " · Concept gövde" : ""));
   function frame(t) {
     let dt = Math.min(0.1, (t - last) * 0.001);
     last = t;
@@ -131,6 +151,7 @@ async function boot() {
     }
     audio(a, k, paused);
     model.update(a, k.brake, paused ? 0 : dt);
+    if (!paused) applyImpact();
     if (t >= next) {
       dash(a, env);
       next = t + 70;
@@ -142,7 +163,9 @@ async function boot() {
   }
   requestAnimationFrame(frame);
   if ("serviceWorker" in navigator)
-    navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(console.warn);
+    navigator.serviceWorker
+      .register("./sw.js", { updateViaCache: "none" })
+      .catch(console.warn);
 }
 boot().catch((e) => {
   console.error(e);

@@ -2,7 +2,18 @@ import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
-function sign(scene, text, x, y, z, w, h, rot, bg = "#135049", fg = "#f0eee6") {
+export function sign(
+  scene,
+  text,
+  x,
+  y,
+  z,
+  w,
+  h,
+  rot,
+  bg = "#135049",
+  fg = "#f0eee6",
+) {
   const el = document.createElement("canvas");
   el.width = 768;
   el.height = 192;
@@ -196,29 +207,47 @@ export function district(scene, box, obstacle, clear, mat) {
     let x = i * 28 - 90,
       z = -26 - x * 0.017;
     if (!clear(x, z, 10)) continue;
-    box(x, 5.23, z, 27.95, 10.6, 15, mat.brick);
-    box(x, 10.55, z, 28.2, 0.44, 15.4, mat.trim_01);
-    box(x, 8.37, z + 7.57, 27.95, 3.54, 0.18, mat.wall);
+    const fascia = [0x195960, 0xb44726, 0x304563, 0x7a2523, 0x415343][i % 5];
+    const h = [8.5, 10.6, 9.4, 11.3][i % 4];
+    box(x, h / 2, z, 27.95, h, 15, i % 2 === 0 ? mat.brick : mat.trim_01);
+    box(x, h, z, 28.2, 0.44, 15.4, mat.trim_01);
+    box(x, h - 1.21, z + 7.57, 27.95, 2.24, 0.18, fascia);
+    sign(
+      scene,
+      [
+        "MARMARA METAL",
+        "DOKUMA 16",
+        "BURSA LOJİSTİK",
+        "NİLÜFER MAKİNA",
+        "OTO ELEKTRİK",
+        "DEMİRTAŞ TEKSTİL",
+      ][i % 6],
+      x,
+      h - 1.16,
+      z + 7.71,
+      13.3,
+      1.7,
+      0,
+      "#e1e5e1",
+      "#22303f",
+    );
+    if (i % 3 === 2) {
+      box(x + 6, h * 0.55, z + 8, 10, h * 0.87, 1.1, mat.windows);
+      for (let j = 0; j < 3; j++)
+        box(x + 6, 1.1 + j * 3, z + 8.61, 10.2, 0.18, 0.25, fascia);
+    }
+
     for (let d of [-10, -4, 2, 8]) {
+      if (i % 3 === 2 && d > 0) continue;
       box(x + d, 2.24, z + 7.6, 5.4, 4.5, 0.13, mat.garage);
       box(x + d, 5.45, z + 7.61, 5.39, 1.87, 0.19, mat.windows);
       box(x + d, 4.51, z + 8, 5.74, 0.16, 1.37, 0x383d3f);
       box(x + d - 2.76, 3.3, z + 7.61, 0.23, 6.6, 0.34, mat.trim_01);
     }
     obstacle(x, z, 28, 15);
-    if (i % 2 === 0)
-      sign(
-        scene,
-        ["MARMARA   METAL", "DOKUMA  16", "BURSA   LOJİSTİK"][i % 3],
-        x,
-        8.41,
-        z + 7.73,
-        13.4,
-        1.94,
-        0,
-        "#e1e2d8",
-        "#263d51",
-      );
+    box(x, 0.18, z + 9.3, 27.6, 0.36, 3.5, mat.trim_01);
+    for (let j of [-12, 12])
+      box(x + j, h / 2, z + 7.83, 0.14, h, 0.19, 0x353b42);
     for (let j = -12; j <= 12; j += 6) {
       box(x + j, 0.45, z + 10, 0.17, 0.9, 0.17, 0xe1a729);
       box(x + j, 0.69, z + 10, 0.185, 0.134, 0.185, 0x1a1b1b);

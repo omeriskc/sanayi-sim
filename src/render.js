@@ -34,18 +34,29 @@ const lens = {
  }`,
 };
 export async function display() {
+  const lite = new URLSearchParams(location.search).get("lite") === "1";
   const mobile = matchMedia("(pointer:coarse)").matches;
   const renderer = new T.WebGLRenderer({
     powerPreference: "high-performance",
     antialias: false,
   });
   document.body.prepend(renderer.domElement);
+  renderer.domElement.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault();
+    document.getElementById("garage").close();
+    document.getElementById("gpu").showModal();
+  });
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
   const scene = new T.Scene(),
-    camera = new T.PerspectiveCamera(54, 1, 0.21, 480);
+    camera = new T.PerspectiveCamera(
+      54,
+      1,
+      0.21,
+      lite ? 208 : mobile ? 320 : 450,
+    );
   const pm = new T.PMREMGenerator(renderer);
   pm.compileEquirectangularShader();
   const [sky, clouds, dusk] = await Promise.all(
@@ -62,7 +73,7 @@ export async function display() {
   const light = new T.DirectionalLight(0xffe3c6, 2),
     ambient = new T.HemisphereLight(0xe6efff, 0x8f877c, 0.48);
   light.castShadow = true;
-  light.shadow.mapSize.set(2048, 2048);
+  light.shadow.mapSize.setScalar(lite ? 1024 : 2048);
   Object.assign(light.shadow.camera, {
     left: -26,
     right: 26,
@@ -76,7 +87,7 @@ export async function display() {
   light.shadow.bias = -0.00018;
   const beam = new T.SpotLight(0xe5efff, 1800, 64, 0.53, 0.52);
   scene.add(beam, beam.target, light, light.target, ambient);
-  const hdr = renderer.extensions.has("EXT_color_buffer_float");
+  const hdr = !lite && renderer.extensions.has("EXT_color_buffer_float");
   const composer = hdr ? new EffectComposer(renderer) : null;
   const post = new ShaderPass(lens);
   const bloom = hdr
@@ -115,14 +126,14 @@ export async function display() {
     px = Infinity;
     const night = mode === 2;
     scene.fog = new T.FogExp2(
-      [0xafb5b8, 0xc7a890, 0x101721][mode],
-      night ? 0.009 : 0.0066,
+      [0xafb5b8, 0xcab9a6, 0x101721][mode],
+      lite ? 0.0108 : night ? 0.009 : 0.0066,
     );
     scene.background = mode === 1 ? dusk : clouds;
     scene.backgroundIntensity = [0.76, 0.72, 0.014][mode];
     scene.environmentIntensity = [0.77, 0.58, 0.105][mode];
-    light.color.set([0xfff4e9, 0xffaf69, 0x8ca4c9][mode]);
-    light.intensity = [1.65, 2.6, 0.24][mode];
+    light.color.set([0xfff4e9, 0xffcb94, 0x8ca4c9][mode]);
+    light.intensity = [1.65, 2.25, 0.24][mode];
     ambient.intensity = [0.45, 0.26, 0.1][mode];
     renderer.toneMappingExposure = [0.88, 0.96, 1.18][mode];
     if (bloom) bloom.strength = night ? 0.33 : 0.19;
@@ -134,7 +145,7 @@ export async function display() {
       Math.min(
         devicePixelRatio,
         1.6,
-        (mobile ? 1250 : 1820) / Math.max(innerWidth, innerHeight),
+        (lite ? 940 : mobile ? 1250 : 1820) / Math.max(innerWidth, innerHeight),
       ) * scale;
     renderer.setPixelRatio(ratio);
     if (aa)

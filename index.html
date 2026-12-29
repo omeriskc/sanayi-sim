@@ -2,7 +2,7 @@
 <html lang="tr">
   <head>
     <meta charset="utf-8" />
-    <title>Sanayi Sim V2.1 • DOSAB</title>
+    <title>Sanayi Sim V2.2 • DOSAB</title>
     <meta
       name="viewport"
       content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"
@@ -69,7 +69,7 @@
           </button>
         </nav>
       </header>
-      <div id="notice">V2.1 · DOSAB yükleniyor…</div>
+      <div id="notice">V2.2 · DOSAB yükleniyor…</div>
       <footer>
         <div id="dir">
           <button id="left" aria-label="Sol">
@@ -97,9 +97,13 @@
       </footer>
     </div>
     <button id="restore" title="HUD göster">HUD</button>
+    <dialog id="gpu">
+      <p>Grafik bağlantısı kesildi.</p>
+      <a href="./?lite=1">Hafif modda yeniden aç</a>
+    </dialog>
     <dialog id="garage">
       <div id="top">
-        <h2>Garaj · V2.1</h2>
+        <h2>Garaj · V2.2</h2>
         <button id="stock">Stok</button><button id="close">Sürüşe dön</button>
       </div>
       <label
@@ -112,6 +116,7 @@
       >
       <p id="info"></p>
       <div id="tools">
+        <button id="quality">Hafif modda aç</button>
         <label class="file"
           >Model Yükle (.glb)<input
             hidden
