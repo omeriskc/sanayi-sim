@@ -1,25 +1,103 @@
-# Sanayi Sim • DOSAB
+# Sanayi Sim · DOSAB
 
-Bursa Demirtaş Organize Sanayi Bölgesi yol verisi üzerinde arkadan itişli S16 ile serbest sürüş. WebGL 2, Three.js, Web Audio ve 240 Hz sabit adımlı bir araç modeli kullanır. Tek oyunculudur. Model dosyası seçildiğinde tarayıcı yerelde okur. Kayıt veya oyun sunucusu gerekmez.
+**[Tarayıcıda oyna](https://omeriskc.github.io/sanayi-sim/)** · [G20 320i profili](https://omeriskc.github.io/sanayi-sim/?car=g20) · [M340i profili](https://omeriskc.github.io/sanayi-sim/?car=m340i) · [Şahin profili](https://omeriskc.github.io/sanayi-sim/?car=sahin)
 
-## Dosyalar
+Bursa Demirtaş Organize Sanayi Bölgesi'nin açık yol verisini kullanan tek oyunculu sürüş simülasyonu. WebGL 2 ve modern bir tarayıcı gerekir. Model dosyaları cihazda işlenir. Oyunun çalışması için ayrı oyun sunucusu gerekmez.
 
-- `index.html`, `manifest.json`, `sw.js` mobil arayüz, kurulum ve çevrimdışı önbellek
-- `assets/cars/16/` örnek araç ve fizik parametreleri
-- `assets/dosab.json` OSM'den dönüştürülmüş yol çizgileri ve bina izleri
-- `textures/map.json` özel doku eşlemesi
-- `src/main.js` sahne, kamera, zaman adımı ve ışıklar
-- `src/world.js` harita, çevre ve temaslar
-- `src/model.js` glTF, Draco, parça eşlemesi, boya, plaka ve deformasyon
-- `src/physics.js` tekerlekler, gövde, motor ve aktarma
-- `src/audio.js` prosedürel motor ve olay sesleri
-- `src/ui.js` dokunmatik giriş, mini harita, garaj ve setup
-- `tools/` derleme, model üretimi, harita dönüştürme ve test
-- `.github/workflows/deploy.yml` Pages iş akışı
+**Görsel gövde ve fizik profili ayrı seçilir.** Depoda Eric Chadwick'in ayrıntılı [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept) modelinin uyarlaması vardır. BMW ve Tofaş gövdeleri pakete dahil değildir. Model yoksa ilgili motor ve şasi profili Concept gövdeyle çalışır. Garaj bunu bildirir. Profil değerleri oyun için oluşturulmuş yaklaşık parametrelerdir. Üretici verisiyle kalibre edilmiş araç, dyno ölçümü veya gerçek ECU yazılımı değildir.
 
-## Yerelde çalıştırma
+## Proje
 
-Node.js 22 ve npm kurulu bir terminalde proje kökünde çalıştırın.
+```text
+index.html · game.css · manifest.json · sw.js
+.github/workflows/deploy.yml
+assets/
+  cars/concept.glb
+  cars/{concept,g20,m340i,sahin}/car.json
+  dosab.json · credits.txt · *.hdr
+textures/
+  map.json · dosab_asphalt/ · facades/ · ground/ · worn/
+src/
+  main.js                 Uygulama ve sabit adımlı döngü
+  render.js · emission.js Işık, kamera, yansımalar ve görüntü efektleri
+  world.js · district.js  Yol ağı, engeller ve sanayi çevresi
+  surfaces.js             PBR eşlemeleri
+  model.js                GLB, eşleme, deformasyon ve parça ayrılması
+  physics.js · math.js    Şasi, lastikler, süspansiyon ve aktarma
+  engine.js · dyno.js     Ortak tork hesabı ve grafik
+  audio.js · engine-worklet.js   Web Audio
+  ui.js                   Kontroller, radar, garaj ve setup
+tools/
+  build.js · sw-template.js · test.js · map.py
+```
+
+## Kontroller
+
+| İşlem | Masaüstü | Telefon |
+|---|---|---|
+| Gaz ve fren | W / S veya ↑ / ↓ | Pedalda yukarı kaydırınca artar |
+| Direksiyon | A / D veya ← / → | Soldaki oklar |
+| El freni | Boşluk | El freni |
+| Debriyaj | X | Debriyaj |
+| Vites artır / azalt | Shift / Ctrl veya E / Q | + / − |
+| Kamera | C | Kamera simgesi |
+| Onar ve başlangıca dön | R | Dairesel ok |
+| Garaj | G | Garaj |
+| Farlar | L | Far simgesi |
+| Temiz kamera | H | Köşe simgesi, dönüş için HUD |
+| Işık ve yol | Üst menü | Güneş ve zemin düğmeleri |
+
+Yatay ekran önerilir. R geri, N boş vitestir. Durup birinci vitesten iki kez vites düşürerek geri vitese geçin. Otomatik mod ileri vites değiştirir. Kalkış için 1. viteste fren ve gaza birlikte basın, sonra freni bırakın. Kalkış devrini 0 yaparak bu işlevi kapatabilirsiniz. Şahin profili manuel başlar.
+
+**Garaj** simülasyonu duraklatır. G20 profilleri 8 ileri oranlarla gelir. Aktarma bölümünde RWD veya xDrive seçin. xDrive ön aks payı %15–50 aralığındadır. Eksantrik için stok, 276°, 292°, 304° seçilebilir. Turbo basıncı, downpipe, hybrid turbo ve intercooler etkileri Turbo seçiliyken hesaplanır. Stage 2+ JSON'da 2.5 değeridir. Grafikte yatay eksen RPM, turuncu eğri hp, yeşil eğri Nm gösterir. İki eğri aynı sayısal ölçeği paylaşır. Grafik tam yükteki tahmini motor çıkışıdır. Sürüşte ayrıca turbo gecikmesi, kesici, volan ve aktarma etkisi vardır.
+
+Setup indir ayarların JSON kopyasını alır. Setup al garaj alanlarını ve ileri vites oranlarını uygular. Gövdeyi veya temel şasi verilerini değiştirmez. Stok düğmesi açık profilin başlangıç değerlerini geri getirir. Profil değişimi sayfayı yeniden yükler, önce ayarlarınızı dışa aktarın.
+
+## iPhone, Android ve çevrimdışı kullanım
+
+1. iPhone'da adresi Safari ile açın. İlk yüklemede model ve dokuların inmesini bekleyin.
+2. Paylaş → Ana Ekrana Ekle → varsa Web Uygulaması Olarak Aç → Ekle yolunu izleyin.
+3. Ana ekrandaki simgeden açın. Standalone modda tarayıcı çubukları gizlenir. Durum çubuğu ve hareket göstergesi iOS tarafından yönetilir.
+4. Android'de Chrome menüsünde Uygulamayı yükle veya Ana ekrana ekle seçeneğini kullanın. Ses ilk dokunuş veya tuşla başlar.
+
+HTTPS veya localhost gereklidir. İlk önbellek tamamlandığında çevrimdışı açılış desteklenir. Tarayıcı alanı daralınca önbelleği silebilir. Güncelleme görünmezse internet açıkken sayfayı yenileyip kapatıp açın. Yeni GLB dosyalarının tamamı önbellek boyutunu artırır.
+
+## Kendi G20 veya Şahin modelini kullanma
+
+**Telefonda veya bilgisayarda** önce profili seçin. Garaj → Model Yükle (.glb) ile tek dosya seçin. Gömülü doku ve tampon içeren GLB veya data URI kullanan glTF desteklenir. Harici .bin ve resimlere bağlı glTF için klasör yöntemini kullanın. Yükleme oturum boyunca geçerlidir. Varsayılan gövde ile geri dönün.
+
+**Depoda kalıcı kullanım** için dağıtım hakkı olan dosyaları ekleyin.
+
+| Dosya | Profil |
+|---|---|
+| `assets/cars/g20.glb` | Hem 320i hem M340i |
+| `assets/cars/sahin.glb` | Şahin |
+| `assets/cars/m340i/car.json` | Sadece M340i için motor, aktarma ve model yolu |
+| `assets/cars/g20/car.json` | 320i için profil |
+| `assets/cars/sahin/car.json` | Şahin için profil |
+
+`model` ve `skin` yolları car.json dizinine göredir. Örneğin M340i için ayrı gövde istiyorsanız m340i klasörüne arac.glb ve kaplama.png koyun, model alanına arac.glb, skin alanına kaplama.png yazın. Skin isteğe bağlıdır. car.json dosyasının geri kalan alanlarını koruyun. Yeni mod için bir profil klasörünü kopyalayın, modeli ve ayarları değiştirin. Klasör adında İngilizce harf, rakam, tire veya alt çizgi kullanın. Derledikten sonra `./?car=klasor_adi` ile açın. Yeni profili menüde göstermek için index.html içindeki profile seçicisine de ekleyin.
+
+- Y yukarı, −Z ileri, +X sağ, birim metre. Merkezleme ve uzunluk ölçekleme otomatik yapılır. Ters duruyorsa modeli dışarı aktarmadan önce Y çevresinde 180° çevirin. Dönüş ve ölçeği uygulayın.
+- Tekerlekleri ayrı düğümler halinde kaydedin. wheel_fl sol ön, wheel_fr sağ ön, wheel_rl sol arka, wheel_rr sağ arka. Kaliper ve diski caliper_fl, brake_disc_fl gibi adlandırın. Diğer köşelerde fr, rl, rr kullanın. Bir tekerlek grubundaki caliper ve brake_disc de tanınır. Kaliper direksiyonla döner, disk ayrıca jantla döner.
+- chassis, hood, bumper_f, bumper_r, steering_wheel adlarını ve uygun menteşe noktalarını kullanın. Tek parça modelde bulunmayan bir eleman bağımsız hareket edemez. Deformasyon statik mesh'lere uygulanır. Jant değişikliği için rim_fl vb. ayrı gruplar gerekir. Malzemelerde paint, glass, rim, brakelight ve headlight isimleri önerilir. Kendi skin görseliniz için UV açılımı gerekir. GLTFLoader, Draco, KTX2/Basis ve Meshopt yerel dosyalardan yüklenir.
+- mass ve unsprung kg, front ön statik pay, cog metre, inertia ve flywheel kg·m², length, track, wheelbase, radius, width ve travel metre, drop mm, pressure PSI, spring, tireK ve arb N/m, bump ve rebound N·s/m cinsindendir. torque artan [RPM,Nm] çiftleri, gears geri, boş ve ileri vitesler sırasındadır. Turbo profillerinde temel eğriye basınç çarpanı sonradan eklenir.
+
+## DOSAB dokuları ve kaynakları
+
+[© OpenStreetMap katkıcıları](https://www.openstreetmap.org/copyright). [Dönüştürülmüş yol ve bina verisi](assets/dosab.json) [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) kapsamındadır. 723 yol kaydı ve 140 bina izi içerir. `python3 tools/map.py bolge.osm` ile yerel OSM XML dosyasından yeniden üretilebilir. Parametre verilmezse betik OSM API'ye bir bölge isteği yapar.
+
+Harita düzlemseldir. Yol genişlikleri, arazi, dolgu binaları, cepheler, tırlar, kasisler, levhalar ve ışık yerleşimleri temsilidir. Panoramalar ve fotoğraf tabanlı dokular Poly Haven CC0 arşivindendir. Bursa'da çekilmiş görüntüler değildir. Navigasyonda kullanmayın.
+
+`textures/map.json` her yüzey için map, normalMap, roughnessMap ve aoMap adlarını ilgili klasörden okur. Mevcut base.jpg, normal.jpg ve arm.jpg dosyalarını aynı adlarla değiştirin veya map.json dosyasını düzenleyin. ARM kırmızı kanalda AO, yeşilde pürüzlülük taşır. Normal haritası OpenGL yönünde olmalıdır. Albedo sRGB, diğerleri doğrusal kabul edilir.
+
+- dosab_asphalt/ ana yollar, worn/ servis yolları, facades/ duvarlar ve cephe detayları, ground/ temel zemin içindir.
+- Uydu tabanı için textures/ground/dosab.webp ekleyip map.json içindeki satellite alanına dosab.webp yazın. Kuzey yukarı, batı 29.052°, doğu 29.089°, güney 40.253°, kuzey 40.285° olmalıdır.
+- Aynı sunucudaki göreceli yollar harici CORS izni gerektirmez. Sadece paylaşma hakkına sahip olduğunuz görüntüleri kullanın. Street View'a erişebilmek yeniden dağıtım izni sağlamaz. [Tüm atıflar](assets/credits.txt).
+
+## Yerel çalışma ve GitHub Pages
+
+Node.js 22 ve npm kurulu bir terminalde çalıştırın.
 
 ```sh
 npm ci
@@ -29,77 +107,24 @@ node --check dist/sw.js
 python3 -m http.server 4173 --directory dist
 ```
 
-Tarayıcıda http://localhost:4173/ adresini açın. Windows'ta python3 yerine py kullanabilirsiniz. Hazır web paketinde doğrudan index.html bulunan klasörü HTTP ile sunun. HTML'yi çift tıklayarak file protokolünde açmak modül ve dosya yüklemelerini engelleyebilir. Kaynaklar değişince tekrar derleyin. Derleme, Three.js'i paketler ve Draco dosyalarını yerel olarak kopyalar. Oyun çalışırken CDN gerektirmez.
+Tarayıcıda http://localhost:4173/ açın. Windows'ta python3 yerine py kullanılabilir. Web ZIP'ini açtıysanız doğrudan index.html bulunan klasörü HTTP sunucusuyla sunun. file:// üzerinden açılış modül ve dosya izinlerine takılabilir.
 
-## GitHub Pages
+Kaynak kod src/ içindedir. Derleme dist/ dizinini yeniden oluşturur, yerel çözücüleri kopyalar ve içerik karmalı sw.js üretir. Dal üzerinden yayın da çalışsın diye app.js, sw.js, cars.json, engine-worklet.js, three.txt, basis/ ve draco/ çıktıları köke de kopyalanır. Bu dosyaları elle düzenlemeyin. Önbellek şablonu tools/sw-template.js içindedir. Push öncesi derlemeyi yenileyin.
 
-Hedef adres biçimi `https://<kullanici-adi>.github.io/sanayi-sim/`. Bu depo için yayın başarıyla tamamlandığında [oyunu aç](https://omeriskc.github.io/sanayi-sim/).
-
-1. GitHub'da herkese açık sanayi-sim deposunu açın. Settings → Pages → Build and deployment → Source altında **GitHub Actions** seçin. Boş depoda seçenek görünmezse önce ilk push işlemini yapın.
-2. ZIP'i açıp package.json dosyasının bulunduğu dizinde aşağıdaki komutları çalıştırın. Komutlar boş uzak depo içindir. Mevcut bir klona kopyaladıysanız init ve remote add adımlarını atlayın. Hesabın içerik ve workflow yazma yetkisi olmalıdır.
-3. Actions → Sanayi Pages altında testi, derlemeyi ve deploy adımını izleyin. Pages ayarını sonradan açtıysanız Run workflow ile yeniden başlatın. Her main push işleminde yalnızca dist dizini yayınlanır.
-4. Hata durumunda önce Actions günlüğünü ve Pages kaynağını kontrol edin. 403 için doğru GitHub hesabının depoya ve workflow dosyasına yazabildiğini doğrulayın. Anahtarları, tokenları veya özel belgeleri proje dizinine koymayın.
+GitHub Settings → Pages → Source için GitHub Actions seçeneği önerilir. github-pages ortamında main dalına izin verin. Her main push işleminde .github/workflows/deploy.yml test eder, derler ve dist/ dizinini yayımlar. Actions sayfasından yeniden çalıştırılabilir. Adres biçimi `https://<kullanici-adi>.github.io/sanayi-sim/`.
 
 ```sh
-git init -b main
-git remote add origin https://github.com/omeriskc/sanayi-sim.git
+git clone https://github.com/omeriskc/sanayi-sim.git
+cd sanayi-sim
+# Değişikliklerinizi ekledikten sonra
+npm ci && npm test && npm run build
 git add .
-git commit -m "Sanayi Sim DOSAB"
-git push -u origin main
+git commit -m "Araç ve pist güncellemesi"
+git push origin main
 ```
 
-## Telefon ve PWA
+## Teknik kapsam
 
-iPhone'da yayın adresini Safari ile açın. İlk yükleme sırasında internet bağlantısını açık tutun. Paylaş → Ana Ekrana Ekle → varsa Web Uygulaması Olarak Aç → Ekle yolunu izleyin. Uygulamayı ana ekrandaki simgeden başlatın. Standalone modda Safari çubukları gizlenir. Sistem durum çubuğu ve hareket göstergesi iOS denetimindedir. Android Chrome'da menüden Uygulamayı yükle veya Ana ekrana ekle seçilir. Yatay kullanım önerilir. İlk dokunuş ses motorunu başlatır.
-
-Service worker için HTTPS veya localhost gerekir. Aynı Wi-Fi ağında düz HTTP ile bir IP adresini açmak kurulum için yeterli olmayabilir. İlk başarılı önbelleklemeden sonra ağ olmadan yeniden açabilirsiniz. Cihaz depolama alanı azaldığında tarayıcı bu veriyi temizleyebilir. Güncelleme görünmezse çevrimiçiyken uygulamayı kapatıp açın. Son çare olarak bu siteye ait web verilerini temizleyin. Yeni araç klasörleri de önbelleğe girer, toplam boyutu gözetin.
-
-## Sürüş
-
-| Eylem | Masaüstü | Dokunmatik |
-|---|---|---|
-| Gaz ve fren | W/S veya ↑/↓ | Sağdaki pedallar, yukarı kaydırınca artar |
-| Direksiyon | A/D veya ←/→ | Sol oklar, basılı tuttukça dönme |
-| El freni | Boşluk | El freni |
-| Debriyaj | Shift | Debriyaj |
-| Vites | Q düşür, E yükselt | − ve + |
-| Kamera | C | Kamera |
-| Onar ve başlangıca dön | R | ↻ |
-| Ayarlar | G | Garaj |
-| Saat ve zemin | Üst çubuk | Ay ve Kuru/Islak |
-
-Geri gitmek için durun, birinci vitesten iki kademe düşürün. R geri, N boş anlamına gelir. Otomatik mod ileri vitesler arasında geçer. Drift için garajda otomatiği kapatıp kilitli diferansiyel, ikinci vites ve ITB ile başlayın. Virajda gaz verirken debriyaja kısa basıp bırakın. Arka kayarsa ters yönde direksiyon ve kademeli gaz deneyin. Bu davranış oyun içi simülasyona özgüdür.
-
-Garajda eksantrik 0 stoktur. Turbo basıncı yalnız Turbo seçiliyken aktiftir. Varex ses seviyesini, düz boru ses ve torku etkiler. Arka lastik sıcaklığını devir göstergesinden izleyin. Garaj açıkken simülasyon durur. Setup indir ile JSON saklayın. Setup al yalnız garajın tanıdığı ayarları ve ileri vitesleri geri yükler. Plaka en fazla 11 karakterdir. Stok, etkin araç dosyasındaki varsayılanları uygular. Kayıtlar kendiliğinden buluta aktarılmaz.
-
-## Model ve mod ekleme
-
-**Hızlı deneme.** Garaj → Model Yükle (.glb) ile cihazdan gömülü dokulu GLB veya tüm tampon ve görselleri data URI olarak içeren glTF seçin. Seçim yalnız o oturumun görünümünü değiştirir. Referans fizik ve ölçüler aynı kalır. Dış dosyalara bağlı bir glTF için aşağıdaki klasör yöntemini kullanın. Çok büyük dokular mobil GPU belleğini tüketebilir. Önce 1K veya 2K dokularla deneyin.
-
-**Kalıcı araç.** assets/cars/16 klasörünü örneğin assets/cars/sahin olarak kopyalayın. Kendi dağıtım hakkınız olan sedan.glb dosyanızı oraya yerleştirin. car.json içinde name, model ve gerekiyorsa skin değerlerini değiştirin. model alanı orijinal uzantısıyla araç klasörüne göre yazılır. Örneğin `"model":"sahin.gltf"` için .bin ve doku dosyalarını glTF'nin işaret ettiği göreceli konumlarda saklayın. Opsiyonel kaplama için `"skin":"skin.png"` yazın ve UV'li paint malzemesi kullanın. Yeniden derleyin ve `./?car=sahin` ile açın. Klasör adlarında ASCII harf, rakam, alt çizgi ve tire kullanın. Varsayılan araç her zaman 16 dizininden yüklenir. Garajdaki dönüş düğmesi o sayfanın başlangıç modeline döner.
-
-- Metre, Y yukarı, burun −Z, sağ +X. Dönüş ve ölçeği modellerken uygulayın. Sahnenin en uzun yatay ekseni X ise yükleyici 90° döndürür. Burun yönünü yanlış görürseniz kaynağı Y ekseninde 180° çevirin.
-- Tekerlekleri ayrı grup yapın. Sol ön wheel_fl, sağ ön wheel_fr, sol arka wheel_rl, sağ arka wheel_rr. Merkez olarak grup sınır kutusu kullanılır. Direksiyon simidi steering_wheel için yerel Z dönme ekseni olmalıdır.
-- chassis gövde, hood kaput, bumper_f ve bumper_r tamponlardır. Menteşe noktalarını doğru ayarlayın. Hasar sabit mesh'lerde çalışır. Birleşik veya isimsiz modelde eksik parçalar bağımsız hareket edemez. Garaj tanınan isimleri gösterir.
-- paint, glass, rim ve tail isimleri malzeme eşlemesini tetikler. Varsayılan S16 için ek beş kollu jant vardır. Diğer araçlar kendi geometrisini kullanır. S16'nın kaynağı tools/sedan.js, yeniden üretme komutu npm run model. Bu komut o klasördeki sedan.glb dosyasını değiştirir.
-- car.json değerleri SI birimlerindedir. mass kg, front ön statik yük payı (0–1), inertia yaw ataleti kg·m², cog yerden yükseklik, wheelbase aks mesafesi, track iz genişliği, length uzunluk, radius ve width lastik ölçüleridir. torque artan [RPM,N·m] noktalarıdır. gears sırası geri, boş, ileri viteslerdir. final son dişlidir. spring ve arb N/m, bump ve rebound N·s/m, travel metre, drop mm, pressure PSI, camberRange ve diğer açılar derecedir. Örnek dosyanın tüm alanlarını koruyun. Fizik parametrelerini yalnız güvenilir dosyalardan alın.
-
-## DOSAB dokuları ve harita
-
-`textures/map.json` örneği aşağıdadır. Dosyaları textures içine kopyalayın, boş bıraktığınız alanlarda üretilen malzemeler kullanılır.
-
-```json
-{"facade":"fabrika.webp","asphalt":"asfalt.jpg","satellite":"dosab.webp"}
-```
-
-Cepheyi perspektifi düzeltilmiş yatay tekrar olarak, asfaltı dikişsiz doku olarak hazırlayın. Uydu tabanı kuzey yukarı, batı 29.052°, doğu 29.089°, güney 40.253°, kuzey 40.285° sınırlarına hizalanır. Aynı sunucudan yüklenen dosyalarda uzak alan adı CORS izni gerekmez. Sokak ve uydu görüntülerini yalnız yeniden yayınlama hakkınız varsa kullanın. Street View erişimi kendi başına bu hakkı vermez. Fotoğraflardaki yüz ve plakaları gerektiğinde anonimleştirin.
-
-**Veri kaynağı** [© OpenStreetMap katkıcıları](https://www.openstreetmap.org/copyright). assets/dosab.json türetilmiş veritabanı [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) kapsamındadır. Bu sürümde 723 yol kaydı ve 140 bina izi vardır. python3 tools/map.py ile OSM API üzerinden tek seferlik güncellenebilir veya python3 tools/map.py bolge.osm ile yerel XML kullanılabilir. Sunucuyu sürekli sorgulamayın. Binaların yüksekliği, eksik parseller, yol genişlikleri, direkler, aydınlatma, tırlar, platformlar ve kasisler temsilidir. Arazi düzdür. Harita navigasyon veya birebir saha ölçümü için uygun değildir.
-
-## Uygulama sınırları
-
-Dört tekerlek başına kayma oranı, kayma açısı, birleşik tutuş, sıcaklık ve yük hesaplanır. Basitleştirilmiş Magic Formula katsayıları ve yay-sönümleyici modeli araç ölçümleriyle kalibre edilmedi. Kütle dağılımı, yükselme, yatma ve yunuslama modellenir. Bağımsız tekerlek taşıyıcılarının tam çok cisimli geometrisi, motorun stop etmesi ve takla çözümü yoktur. Darbe için üç daire ve yönlü kutu teması, yerel köşe noktası deformasyonu, parça ayrılması ve tekerlek açısı sapması kullanılır. Ayrılan parçalar basit zemin sekmesiyle durur. Tam yumuşak gövde ve ikinci çarpışmalar modellenmez.
-
-PMREM stüdyo ortamı, dinamik gölgeler, ıslaklıkta değişen yansıma ve far çevresinde katkılı parlama kullanılır. Ayna hassasiyetinde yol yansımaları ve tüm ekranı işleyen bloom uygulanmaz. Sesler Web Audio sentezidir. Gerçek cihazlarda performans GPU ve model boyutuna bağlıdır. Kare süresi yükseldiğinde çözünürlük kademeli düşürülür.
-
-Three.js MIT lisansı derlemede three.txt dosyasındadır. Draco için assets/draco-license.txt eklenmiştir. Yeni araç ve doku eklerken üreticinin atıf ve dağıtım koşullarını pakete ekleyin.
+- 240 Hz sabit fizik adımı, dört yaylanmayan kütle, birleşik kayma için basitleştirilmiş Magic Formula, yük transferi, diferansiyel ve debriyaj hesabı kullanılır. Gövde temasları daire ve yönlü kutularla yaklaşık çözülür. Uygun mesh'lerde yerel ezilme ve kopma vardır. Tam yumuşak gövde, takla ve çok cisimli mafsal çözümü bulunmaz.
+- ACES, HDR ortam ışığı, 2048 gölgeler, temas gölgesi, değişken görüş açısı ve HDR destekliyse seçici parlama, hafif lens işlemleri, radyal hız bulanıklığı ve FXAA uygulanır. Uygun masaüstlerinde yerel yansıma küpü yaklaşık 38 metrede bir yenilenir. Mobilde sabit çevre yansıması kullanılır. Performans cihaz ve model boyutuna bağlıdır.
+- AudioWorklet silindir ateşleme darbelerini ve rezonansları üretir. Egzoz, emiş, turbo, lastik, süspansiyon ve darbe sesleri sentetiktir. Gerçek araç kaydı içermez.

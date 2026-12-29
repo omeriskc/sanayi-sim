@@ -1,3 +1,4 @@
+import { dyno } from "./dyno.js";
 import { clamp } from "./physics.js";
 import { start } from "./audio.js";
 export const $ = (id) => document.getElementById(id);
@@ -13,12 +14,22 @@ const panels = {
     intake: ["Emiş", ["Karbüratör", "ITB", "Turbo"]],
     boost: ["Turbo • bar", 0, 2, 0.05],
     exhaust: ["Egzoz", ["Headers", "Düz boru", "Varex"]],
-    stage: ["Stage", 0, 3, 1],
+    stage: ["Stage", [0, 1, 2, 2.5, 3]],
+    downpipe: ["Downpipe"],
+    intercooler: ["Büyük intercooler"],
+    hybrid: ["Hybrid turbo"],
+    hardcut: ["Hardcut"],
+    launch: ["Kalkış devri • RPM", 0, 6500, 100],
+    popLevel: ["Patlama şiddeti", 0, 1, 0.05],
+    popTime: ["Burble süresi • sn", 0.1, 2, 0.05],
     limit: ["Kesici RPM", 4500, 9000, 100],
     pops: ["Pop & bang"],
   },
   Aktarma: {
     auto: ["Otomatik vites"],
+    drive: ["Çekiş", ["RWD", "xDrive"]],
+    frontTorque: ["xDrive • ön tork %", 15, 50, 1],
+    shiftMs: ["Geçiş • ms", 65, 470, 5],
     locked: ["Kilitli diferansiyel"],
     final: ["Son dişli", 2.5, 5.5, 0.01],
   },
@@ -36,7 +47,8 @@ const panels = {
   Görünüm: {
     plate: ["Plaka", "text"],
     paint: ["Boya", "color"],
-    style: ["S16 jant", ["10 kol", "5 kol"]],
+    style: ["Jant", ["Orijinal", "5 kol"]],
+    frontPlate: ["Ön plaka"],
     rim: ["Jant rengi", ["Gümüş", "Bronz", "Grafit"]],
   },
 };
@@ -45,12 +57,26 @@ export function ui(c, car, settings, loadModel, reset, camera) {
     controls = {},
     touch = {},
     key = {};
+  if (!["g20", "m340i"].includes(c.engine)) {
+    delete panels.Aktarma.drive;
+    delete panels.Aktarma.frontTorque;
+  }
+  $("profile").value = c.engine;
+  $("profile").onchange = (e) => {
+    location.href = "./?car=" + encodeURIComponent(e.target.value);
+  };
+  $("lamp").onclick = () => {
+    car().lights = !car().lights;
+    $("lamp").classList.toggle("active", car().lights);
+  };
+  $("clean").onclick = () => document.body.classList.toggle("clean");
+  $("restore").onclick = $("clean").onclick;
   panels["Süspansiyon ve lastik"].camber.splice(1, 2, ...c.camberRange);
   c.gears
     .slice(2)
     .forEach(
       (v, i) =>
-        (panels.Aktarma["g" + (i + 2)] = [i + 1 + ". vites", 0.45, 5, 0.01]),
+        (panels.Aktarma["g" + (i + 2)] = [i + 1 + ". vites", 0.45, 6, 0.01]),
     );
   for (let [title, items] of Object.entries(panels)) {
     let details = document.createElement("details");
@@ -65,7 +91,8 @@ export function ui(c, car, settings, loadModel, reset, camera) {
       label.textContent = name;
       let el = document.createElement(select ? "select" : "input"),
         output = document.createElement("output");
-      if (select) for (let v of a) el.add(new Option(v || "Stok", v));
+      if (select)
+        for (let v of a) el.add(new Option(v === 2.5 ? "2+" : v || "Stok", v));
       else if (b !== undefined)
         Object.assign(el, { type: "range", min: a, max: b, step });
       else Object.assign(el, { type: a || "checkbox", maxLength: 11 });
@@ -83,6 +110,7 @@ export function ui(c, car, settings, loadModel, reset, camera) {
         else c[id] = v;
         if (step) output.value = v;
         if (title === "Görünüm") settings();
+        else if (title.startsWith("Motor")) dyno(c);
       };
       controls[id] = (v) => {
         if (v === undefined) v = read();
@@ -169,13 +197,22 @@ export function ui(c, car, settings, loadModel, reset, camera) {
   window.onblur = clear;
   window.addEventListener("pointerdown", start);
   window.onkeydown = (e) => {
-    if ($("garage").open) return;
+    if ($("garage").open) {
+      if (e.code === "KeyG" && e.target.tagName !== "INPUT") $("close").click();
+      return;
+    }
     start();
     key[e.code] = 1;
     if (e.code === "Space") e.preventDefault();
     if (!e.repeat)
       ({
         KeyQ: () => car().shift(-1),
+        ShiftLeft: () => car().shift(1),
+        ShiftRight: () => car().shift(1),
+        ControlLeft: () => car().shift(-1),
+        ControlRight: () => car().shift(-1),
+        KeyL: $("lamp").onclick,
+        KeyH: $("clean").onclick,
         KeyE: () => car().shift(1),
         KeyG: $("open").onclick,
         KeyC: camera,
@@ -191,7 +228,7 @@ export function ui(c, car, settings, loadModel, reset, camera) {
       (key.KeyD || key.ArrowRight || touch.right || 0) -
       (key.KeyA || key.ArrowLeft || touch.left || 0),
     hand: key.Space || touch.hand || 0,
-    clutch: key.ShiftLeft || key.ShiftRight || touch.clutch || 0,
+    clutch: key.KeyX || touch.clutch || 0,
   });
 }
 export function dash(a, env) {
@@ -200,17 +237,23 @@ export function dash(a, env) {
   $("gear").textContent = ["R", "N"][a.gear] || a.gear - 1;
   $("rpm").style.width = Math.min(100, (a.rpm / a.c.limit) * 100) + "%";
   $("rev").textContent =
-    Math.round(a.rpm) + " RPM • " + Math.round(a.w[2].temp) + "°C";
+    Math.round(a.rpm) + " RPM   /   " + a.boost.toFixed(2) + " BAR";
   let g = $("map").getContext("2d");
-  g.fillStyle = "#111c29";
-  g.fillRect(0, 0, 240, 240);
+  g.clearRect(0, 0, 240, 240);
+  g.lineWidth = 1.4;
+  g.strokeStyle = "#ffffff39";
+  for (let radius of [60, 111]) {
+    g.beginPath();
+    g.arc(120, 120, radius, 0, 2 * Math.PI);
+    g.stroke();
+  }
   g.save();
   g.translate(120, 120);
   g.rotate(-a.heading);
   g.lineCap = "round";
-  g.strokeStyle = "#536679";
+  g.strokeStyle = "#ffffff85";
   for (let s of env.roads) {
-    g.lineWidth = s.width;
+    g.lineWidth = s.width * 0.66;
     g.beginPath();
     g.moveTo(s.a - a.x, s.b - a.z);
     g.lineTo(s.a - a.x + s.dx * s.len, s.b - a.z + s.dz * s.len);
@@ -223,7 +266,7 @@ export function dash(a, env) {
   g.lineTo(120, 130);
   g.lineTo(106, 136);
   g.closePath();
-  g.fillStyle = "#ff682b";
+  g.fillStyle = "#ffc275";
   g.fill();
   g.strokeStyle = "white";
   g.lineWidth = 3;

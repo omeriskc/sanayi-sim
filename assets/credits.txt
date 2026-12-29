@@ -1,0 +1,35 @@
+SANAYİ SIM / ASSET CREDITS
+
+Car Concept
+© 2024 Darmstadt Graphics Group GmbH. Model and textures by Eric Chadwick.
+Based on Unity Fan's public-domain Free Concept Car 004.
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
+Khronos and 3D Commerce marks © 2015, 2017 Khronos Group.
+https://github.com/KhronosGroup/glTF-Sample-Assets/blob/main/LICENSES/LicenseRef-LegalMark-Khronos.txt
+Changes for this application: transformed axis and front wheels, renamed rig nodes,
+changed rear hierarchy and packaged with EXT_meshopt_compression. Paint, glass,
+lights, plates and optional rims are modified at runtime. No endorsement implied.
+
+Street centerlines and building footprint data
+© OpenStreetMap contributors, Open Database License 1.0
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+Derived and rescaled database available as assets/dosab.json under ODbL 1.0.
+
+CC0 assets from Poly Haven
+https://polyhaven.com/license
+https://polyhaven.com/a/overcast_industrial_courtyard
+https://polyhaven.com/a/fouriesburg_mountain_cloudy
+https://polyhaven.com/a/industrial_sunset_puresky
+https://polyhaven.com/a/asphalt_02
+https://polyhaven.com/a/road_damaged_clean
+https://polyhaven.com/a/factory_wall
+https://polyhaven.com/a/hangar_concrete_floor
+https://polyhaven.com/a/modular_factory_facade
+
+Three.js and addons (MIT) see three.txt
+Google Draco (Apache-2.0) see assets/draco-license.txt
+Basis Universal (Apache-2.0) https://github.com/BinomialLLC/basis_universal
+Meshoptimizer (MIT) see assets/meshoptimizer.txt

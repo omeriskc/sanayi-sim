@@ -16,358 +16,76 @@
     <link rel="icon" href="./assets/192.png" />
     <link rel="manifest" href="./manifest.json" />
     <link rel="apple-touch-icon" href="./assets/180.png" />
-    <style>
-      * {
-        box-sizing: border-box;
-        -webkit-tap-highlight-color: transparent;
-      }
-      body {
-        margin: 0;
-        background: #101923;
-        color: white;
-        overflow: hidden;
-        font:
-          600 13px Arial,
-          sans-serif;
-        overscroll-behavior: none;
-      }
-      #hud {
-        position: fixed;
-        inset: max(14px, env(safe-area-inset-top))
-          max(18px, env(safe-area-inset-right))
-          max(14px, env(safe-area-inset-bottom))
-          max(18px, env(safe-area-inset-left));
-        user-select: none;
-        touch-action: none;
-        -webkit-user-select: none;
-        -webkit-touch-callout: none;
-      }
-      header,
-      footer,
-      .row,
-      nav {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
-      header {
-        align-items: start;
-      }
-      footer {
-        position: absolute;
-        bottom: 0;
-        width: 100%;
-        align-items: end;
-      }
-      button,
-      .card,
-      .file {
-        background: #0b1624e8;
-        border: 1px solid #ffffff32;
-        color: white;
-        border-radius: 14px;
-        box-shadow: 0 4px 15px #0002;
-      }
-      button,
-      .file {
-        height: 46px;
-        min-width: 46px;
-        padding: 0 14px;
-        font: bold 13px Arial;
-        cursor: pointer;
-        touch-action: none;
-      }
-      button:active,
-      .held,
-      .hot {
-        background: #fa602a !important;
-        border-color: #ff945a;
-      }
-      #map {
-        width: 110px;
-        height: 110px;
-        display: block;
-        border-radius: 15px;
-        border: 2px solid #ffffff54;
-      }
-      a {
-        font-size: 10px;
-        color: white;
-        text-shadow: 0 1px 3px black;
-      }
-      #location {
-        padding: 11px 15px;
-        margin-right: auto;
-      }
-      small {
-        display: block;
-        letter-spacing: 1.6px;
-        font-size: 10px;
-        color: #bfcddd;
-        margin-bottom: 4px;
-      }
-      em {
-        font-style: italic;
-        color: #ff7846;
-      }
-      #dash {
-        position: absolute;
-        bottom: 0;
-        left: 32%;
-        transform: translateX(-50%);
-        padding: 10px 16px;
-        width: 185px;
-      }
-      #speed {
-        font: italic 900 48px/1 Arial;
-        letter-spacing: -2px;
-      }
-      #gear {
-        font: bold 23px Arial;
-        margin-left: auto;
-        color: #ff7944;
-      }
-      #bar {
-        height: 5px;
-        background: #56616a;
-        margin: 7px 0;
-        border-radius: 5px;
-        overflow: hidden;
-      }
-      #rpm {
-        height: 100%;
-        background: #ff6430;
-      }
-      #dir button {
-        height: 88px;
-        width: 82px;
-        font-size: 33px;
-      }
-      #drive {
-        margin-left: auto;
-        align-items: end;
-      }
-      #drive .pedal {
-        height: 125px;
-        width: 70px;
-        background:
-          linear-gradient(to top, #f26532 var(--v, 0%), transparent 0),
-          #0c1725db;
-      }
-      #drive #gas {
-        height: 155px;
-        border: 2px solid #ff7944;
-      }
-      #stack {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 6px;
-      }
-      #stack button {
-        padding: 0 7px;
-        font-size: 12px;
-      }
-      #stack button:nth-child(-n + 2) {
-        font-size: 21px;
-      }
-      #notice {
-        position: absolute;
-        left: 50%;
-        top: 24%;
-        transform: translateX(-50%);
-        padding: 12px 18px;
-        text-align: center;
-      }
-      #notice:empty {
-        display: none;
-      }
-      dialog {
-        width: min(680px, 96vw);
-        max-height: 92dvh;
-        border: 1px solid #394558;
-        border-radius: 22px;
-        background: #111b29;
-        color: white;
-        padding: 0 20px 20px;
-      }
-      dialog::backdrop {
-        background: #040813aa;
-      }
-      nav {
-        position: sticky;
-        top: 0;
-        background: #111b29;
-        padding: 15px 0;
-        z-index: 1;
-      }
-      h2 {
-        margin: 0 auto 0 0;
-        font-style: italic;
-      }
-      summary {
-        cursor: pointer;
-        padding: 16px 0;
-        color: #ff905f;
-        font-size: 15px;
-      }
-      details {
-        border-top: 1px solid #ffffff26;
-      }
-      .grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-        gap: 15px;
-        padding: 0 0 18px;
-      }
-      input,
-      select {
-        width: 100%;
-        accent-color: coral;
-        color-scheme: dark;
-        margin: 6px 0 0;
-        height: 28px;
-      }
-      input[type="checkbox"] {
-        width: 22px;
-        display: block;
-      }
-      output {
-        float: right;
-        color: #ff9961;
-      }
-      .file {
-        display: inline-flex;
-        align-items: center;
-      }
-      #tools {
-        flex-wrap: wrap;
-        padding-bottom: 15px;
-      }
-      p {
-        color: #b4c1ce;
-        line-height: 1.6;
-      }
-      @media (max-width: 850px), (max-height: 510px) {
-        #map {
-          width: 80px;
-          height: 80px;
-        }
-        #location {
-          padding: 8px;
-          font-size: 11px;
-        }
-        #dash {
-          width: 127px;
-          padding: 7px 11px;
-          left: 30%;
-        }
-        #speed {
-          font-size: 33px;
-        }
-        #dash small {
-          font-size: 9px;
-          letter-spacing: 0.4px;
-        }
-        #dir button {
-          width: 59px;
-          height: 68px;
-        }
-        #drive .pedal {
-          height: 94px;
-          width: 54px;
-          padding: 0;
-        }
-        #drive #gas {
-          height: 117px;
-        }
-        #stack button {
-          height: 40px;
-          padding: 0 4px;
-          min-width: 39px;
-          font-size: 10px;
-        }
-        header,
-        footer,
-        .row {
-          gap: 5px;
-        }
-        button {
-          min-width: 40px;
-          padding: 0 8px;
-          height: 40px;
-        }
-      }
-      @media (max-width: 620px) {
-        #dash {
-          bottom: 138px;
-          left: 50%;
-        }
-        #dir button {
-          width: 45px;
-        }
-        #drive .pedal {
-          width: 42px;
-        }
-        #location {
-          position: absolute;
-          top: 111px;
-        }
-        header > div:first-child {
-          margin-right: auto;
-        }
-        #hud {
-          left: max(7px, env(safe-area-inset-left));
-          right: max(7px, env(safe-area-inset-right));
-        }
-        #notice {
-          top: 31%;
-        }
-      }
-      @media (max-height: 400px) and (min-width: 621px) {
-        #dash {
-          bottom: 0;
-          left: 31%;
-          width: 112px;
-        }
-        #location {
-          display: none;
-        }
-        header > div:first-child {
-          margin-right: auto;
-        }
-      }
-    </style>
+    <link rel="stylesheet" href="./game.css" />
   </head>
   <body>
     <div id="hud">
       <header>
-        <div>
+        <div id="radar">
           <canvas id="map" width="240" height="240"></canvas
-          ><a href="https://www.openstreetmap.org/copyright" target="_blank"
-            >© OpenStreetMap</a
+          ><a
+            href="https://www.openstreetmap.org/copyright"
+            aria-label="Harita kaynakları"
+            target="_blank"
+            >© OSM</a
           >
         </div>
-        <div class="card" id="location">
-          <small><em>///</em> DOSAB • BURSA</small><span id="street"></span>
+        <div id="location">
+          <small>DOSAB　/　BURSA</small>
+          <div id="street"></div>
         </div>
-        <button id="sun" aria-label="Gece">☾</button
-        ><button id="wet">Kuru</button><button id="view">Kamera</button
-        ><button id="reset" aria-label="Onar ve başa dön">↻</button
-        ><button class="hot" id="open">Garaj</button>
+        <nav>
+          <button id="wet">Kuru</button
+          ><button id="sun" title="Işık" aria-label="Işık">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"
+              />
+            </svg></button
+          ><button id="lamp" title="Far" aria-label="Far">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M12 5q-4 7 0 14c14 0 14-14 0-14ZM2 9l5-2m-5 7 5-2M2 19l5-2"
+              />
+            </svg></button
+          ><button id="view" title="Kamera" aria-label="Kamera">
+            <svg viewBox="0 0 24 24">
+              <path d="M2 7h5l2-3h6l2 3h5v13H2z" />
+              <circle cx="12" cy="13" r="4" />
+            </svg></button
+          ><button id="reset" title="Onar" aria-label="Onar">
+            <svg viewBox="0 0 24 24">
+              <path d="M4 11a8 8 0 1 1 2 6M4 4v7h7" />
+            </svg></button
+          ><button id="clean" title="Temiz kamera" aria-label="Temiz kamera">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5" />
+            </svg></button
+          ><button id="open" title="Garaj" aria-label="Garaj">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 21V9l9-6 9 6v12M7 21V11h10v10M7 14h10M7 17h10" /></svg
+            >Garaj
+          </button>
+        </nav>
       </header>
-      <div class="card" id="notice">Sanayi hazırlanıyor…</div>
+      <div id="notice">DOSAB yükleniyor…</div>
       <footer>
-        <div id="dir" class="row">
-          <button id="left">‹</button><button id="right">›</button>
+        <div id="dir">
+          <button id="left" aria-label="Sol">
+            <svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8" /></svg></button
+          ><button id="right" aria-label="Sağ">
+            <svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8" /></svg>
+          </button>
         </div>
-        <div class="card" id="dash">
-          <div class="row">
+        <div id="dash">
+          <div class="line">
             <b id="speed">0</b><small>KM/H</small><b id="gear">1</b>
           </div>
           <div id="bar"><div id="rpm"></div></div>
           <small id="rev"></small>
         </div>
-        <div class="row" id="drive">
+        <div id="drive">
           <div id="stack">
             <button id="down">−</button><button id="up">+</button
             ><button id="clutch">Debriyaj</button
@@ -378,30 +96,55 @@
         </div>
       </footer>
     </div>
+    <button id="restore" title="HUD göster">HUD</button>
     <dialog id="garage">
-      <nav>
-        <h2>GAR<span style="color: coral">AJ</span> / 16</h2>
-        <button id="stock">Stok</button
-        ><button id="close" class="hot">Sürüşe dön</button>
-      </nav>
-      <div class="row" id="tools">
+      <div id="top">
+        <h2>Garaj</h2>
+        <button id="stock">Stok</button><button id="close">Sürüşe dön</button>
+      </div>
+      <label
+        >Fizik profili<select id="profile">
+          <option value="concept">GT • Concept</option>
+          <option value="g20">G20 • 320i / B48</option>
+          <option value="m340i">G20 • M340i / B58</option>
+          <option value="sahin">Şahin • 1.6</option>
+        </select></label
+      >
+      <p id="info"></p>
+      <div id="tools">
         <label class="file"
           >Model Yükle (.glb)<input
             hidden
             type="file"
             id="model"
             accept=".glb,.gltf" /></label
+        ><button id="original">Varsayılan gövde</button
         ><label class="file"
           >Setup al<input hidden type="file" id="load" accept=".json" /></label
-        ><button id="save">Setup indir</button
-        ><button id="original">S16'ya dön</button>
+        ><button id="save">Setup indir</button>
       </div>
-      <p id="info"></p>
+      <div id="plot">
+        <div class="line">
+          <small>TAHMİNİ DİYAGRAM　<span>GÜÇ</span>　<i>TORK</i></small
+          ><b id="peak"></b>
+        </div>
+        <canvas id="graph" width="900" height="250"></canvas
+        ><small>DEVİR / RPM</small>
+      </div>
       <div id="settings"></div>
       <p>
-        WASD / Oklar • Boşluk el freni • Shift debriyaj • Q/E vites • C kamera •
-        R onarım • G garaj. Geri için durup iki kez vites düşür. Pedalların üstü
-        tam gaz veya tam fren. Parmakla aşağı kaydırarak azalt.
+        WASD / oklar sürüş · Boşluk el freni · X debriyaj · Shift / Ctrl vites ·
+        C kamera · H arayüz · R onar · G garaj · L farlar. Geri için durup iki
+        kez vites düşür. Gaz ve frenin üst kısmı tam basınç uygular. Profil
+        değişiminden önce ayarlarını indir.
+      </p>
+      <p>
+        Harita ©
+        <a href="https://www.openstreetmap.org/copyright"
+          >OpenStreetMap katkıcıları</a
+        >
+        · Dokular Poly Haven ·
+        <a href="./assets/credits.txt">Model ve lisanslar</a>
       </p>
     </dialog>
     <script type="module" src="./app.js"></script>

@@ -1,0 +1,499 @@
+:root {
+  color-scheme: dark;
+  --glass: rgba(13, 20, 25, 0.58);
+  --line: 1px solid #fff3;
+  --accent: #ffce88;
+  --gap: clamp(6px, 1vw, 13px);
+  --bt: clamp(42px, 5.4vw, 53px);
+}
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  margin: 0;
+  background: #10151c;
+  color: #fff;
+  overflow: hidden;
+  overscroll-behavior: none;
+  font:
+    500 14px system-ui,
+    sans-serif;
+}
+canvas {
+  display: block;
+}
+#hud {
+  position: fixed;
+  inset: max(17px, env(safe-area-inset-top))
+    max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom))
+    max(20px, env(safe-area-inset-left));
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+header,
+nav,
+footer,
+#drive,
+#dir,
+.line,
+#top,
+#tools {
+  display: flex;
+  gap: var(--gap);
+  align-items: center;
+}
+header {
+  align-items: start;
+}
+nav,
+#radar,
+#dash,
+footer button,
+#notice,
+#restore {
+  border: var(--line);
+  background: var(--glass);
+  backdrop-filter: blur(13px);
+  -webkit-backdrop-filter: blur(13px);
+  box-shadow: 0 4px 15px #0001;
+  border-radius: 16px;
+}
+nav {
+  gap: 0;
+  padding: 2px;
+  border-radius: 60px;
+  margin-left: auto;
+}
+button,
+.file {
+  font:
+    600 13px system-ui,
+    sans-serif;
+  color: white;
+  cursor: pointer;
+  touch-action: none;
+  height: var(--bt);
+  min-width: var(--bt);
+  border: none;
+  border-radius: 40px;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+svg {
+  width: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#open,
+#wet {
+  padding: 0 17px;
+}
+#open {
+  background: #ffcf8c;
+  color: #252523;
+}
+button:active,
+.held,
+.active {
+  background: #ffffff40;
+  color: var(--accent);
+}
+#map {
+  width: clamp(96px, 12vw, 142px);
+}
+#radar {
+  border-radius: 100%;
+  position: relative;
+}
+#radar a {
+  position: absolute;
+  top: 103%;
+  width: 100%;
+  text-align: center;
+  font-size: 10px;
+  color: #fff;
+  text-shadow:
+    0 1px 3px #000,
+    0 0 6px #000;
+  text-decoration: none;
+}
+#location {
+  padding: 10px 0 0 6px;
+  filter: drop-shadow(0 1px 4px #0009);
+  text-shadow: 0 1px 4px #0009;
+}
+small {
+  font-size: 10px;
+  letter-spacing: 1.25px;
+  white-space: nowrap;
+  font-weight: 600;
+}
+#street {
+  margin-top: 4px;
+  font-size: 16px;
+  letter-spacing: -0.4px;
+  font-weight: 600;
+}
+#notice {
+  position: absolute;
+  top: 25%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 18px;
+  text-align: center;
+}
+#notice:empty,
+.clean #hud,
+#restore {
+  display: none;
+}
+.clean #restore {
+  display: flex;
+  position: fixed;
+  right: max(20px, env(safe-area-inset-right));
+  top: max(20px, env(safe-area-inset-top));
+  opacity: 0.28;
+}
+footer {
+  align-items: end;
+  position: absolute;
+  width: 100%;
+  bottom: 0;
+}
+#dir button {
+  height: clamp(66px, 10vw, 88px);
+  width: clamp(65px, 9vw, 94px);
+  border-radius: 50%;
+}
+#dir svg {
+  width: 32px;
+}
+#dash {
+  position: absolute;
+  bottom: 0;
+  left: 48%;
+  transform: translateX(-50%);
+  padding: 11px 20px;
+  min-width: 198px;
+}
+#speed {
+  font: italic 600 54px/1 Arial;
+  letter-spacing: -3px;
+}
+#gear {
+  margin-left: auto;
+  font: italic bold 28px Arial;
+  color: var(--accent);
+}
+#bar {
+  height: 4px;
+  background: #ffffff30;
+  margin: 7px 0;
+  overflow: hidden;
+  border-radius: 2px;
+}
+#rpm {
+  background: var(--accent);
+  height: 100%;
+}
+#rev {
+  letter-spacing: 1px;
+  font-variant-numeric: tabular-nums;
+}
+#drive {
+  margin-left: auto;
+  align-items: end;
+}
+#stack {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+#stack button {
+  padding: 0 10px;
+  border-radius: 12px;
+  font-size: 12px;
+}
+#stack button:nth-child(-n + 2) {
+  font-size: 22px;
+  font-weight: 400;
+}
+.pedal {
+  height: clamp(91px, 14vw, 136px);
+  width: clamp(55px, 7vw, 78px);
+  font-size: 11px;
+  letter-spacing: 0.9px;
+  background:
+    linear-gradient(to top, #dd9f58c9 var(--v, 0%), transparent 0), var(--glass);
+  flex-direction: column;
+}
+.pedal:before {
+  content: "";
+  display: block;
+  width: 60%;
+  height: 36%;
+  background: repeating-linear-gradient(
+    90deg,
+    #fff7 0px 2px,
+    transparent 2px 6px
+  );
+}
+#gas {
+  height: clamp(112px, 17vw, 160px);
+  color: var(--accent);
+  border-color: #ffce8899;
+}
+dialog {
+  background: #101921f7;
+  color: white;
+  border: var(--line);
+  border-radius: 20px;
+  width: min(710px, 94vw);
+  padding: 0 21px 22px;
+  max-height: 90dvh;
+}
+dialog::backdrop {
+  background: #070b1299;
+}
+#top {
+  position: sticky;
+  top: 0;
+  background: #111921;
+  z-index: 2;
+  padding: 16px 0;
+}
+h2 {
+  margin: 0 auto 0 0;
+  letter-spacing: -1px;
+}
+dialog button,
+.file {
+  height: 40px;
+  padding: 0 13px;
+  background: #27323b;
+  border-radius: 10px;
+}
+#close {
+  background: var(--accent);
+  color: #222;
+}
+#tools {
+  flex-wrap: wrap;
+}
+details {
+  border-top: var(--line);
+}
+summary {
+  padding: 15px 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(173px, 1fr));
+  gap: 16px;
+  padding: 4px 0 20px;
+}
+select,
+input {
+  display: block;
+  margin-top: 5px;
+  accent-color: var(--accent);
+  width: 100%;
+  height: 32px;
+  background: #24303a;
+  color: #fff;
+  border: var(--line);
+  border-radius: 7px;
+}
+input[hidden] {
+  display: none;
+}
+input[type="checkbox"] {
+  width: 24px;
+}
+p,
+label {
+  font-size: 13px;
+  color: #c5d1d8;
+  line-height: 1.6;
+}
+output {
+  float: right;
+  color: var(--accent);
+}
+#plot {
+  margin: 16px 0;
+  padding: 12px;
+  background: #0c1117;
+  border-radius: 12px;
+}
+#graph {
+  width: 100%;
+  margin: 9px 0;
+}
+#peak {
+  margin-left: auto;
+}
+#plot span {
+  color: #ffc275;
+}
+#plot i,
+a {
+  color: #75d8ce;
+}
+@media (max-width: 1050px), (max-height: 550px) {
+  #dash {
+    left: 42%;
+    padding: 7px 12px;
+    min-width: 142px;
+  }
+  #speed {
+    font-size: 36px;
+  }
+  #gear {
+    font-size: 22px;
+  }
+  #rev {
+    font-size: 9px;
+    letter-spacing: 0.6px;
+  }
+  #location {
+    padding: 7px 0 0;
+  }
+  #street {
+    font-size: 13px;
+    max-width: 155px;
+  }
+  #stack button {
+    height: 40px;
+    font-size: 10px;
+    padding: 0 6px;
+  }
+  #stack button:nth-child(-n + 2) {
+    font-size: 19px;
+  }
+  #dir button {
+    height: 64px;
+    width: 61px;
+  }
+  .pedal {
+    width: 52px;
+    height: 91px;
+  }
+  #gas {
+    height: 111px;
+  }
+}
+@media (max-width: 790px), (max-height: 440px) {
+  #map {
+    width: 79px;
+  }
+  #location {
+    display: none;
+  }
+  #open,
+  #wet {
+    padding: 0 10px;
+  }
+  #dash {
+    left: 37%;
+  }
+  #hud {
+    inset: max(10px, env(safe-area-inset-top))
+      max(9px, env(safe-area-inset-right))
+      max(12px, env(safe-area-inset-bottom)) max(9px, env(safe-area-inset-left));
+  }
+}
+@media (max-width: 640px) {
+  #dash {
+    left: 50%;
+    bottom: 123px;
+  }
+  #dir button {
+    width: 44px;
+    height: 62px;
+    border-radius: 15px;
+  }
+  #dir svg {
+    width: 22px;
+  }
+  .pedal {
+    width: 43px;
+  }
+  #open {
+    font-size: 0;
+    gap: 0;
+  }
+  nav button {
+    min-width: 36px;
+    height: 37px;
+  }
+  #wet {
+    padding: 0 6px;
+    font-size: 10px;
+  }
+  #map {
+    width: 68px;
+  }
+  #notice {
+    top: 28%;
+  }
+  #stack button {
+    min-width: 38px;
+  }
+}
+@media (max-width: 370px) {
+  nav {
+    flex-wrap: wrap;
+    max-width: 205px;
+    border-radius: 16px;
+  }
+  #stack button {
+    font-size: 9px;
+    padding: 0 3px;
+  }
+  #dir button {
+    width: 39px;
+  }
+  .pedal {
+    width: 39px;
+  }
+  #drive {
+    gap: 4px;
+  }
+}
+@media (min-width: 791px) and (max-height: 550px) {
+  #dash {
+    left: 33%;
+  }
+}
+@media (min-width: 641px) and (max-width: 790px) {
+  #dash {
+    left: 35%;
+    min-width: 119px;
+  }
+}
+@media (min-width: 1051px) and (min-height: 551px) {
+  #dash {
+    left: 34%;
+  }
+}
+@media (min-width: 641px) and (max-height: 420px) {
+  #dash {
+    padding: 6px 10px;
+    min-width: 125px;
+  }
+  #speed {
+    font-size: 31px;
+  }
+}

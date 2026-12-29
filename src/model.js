@@ -1,3 +1,13 @@
+import { emitter } from "./emission.js";
+import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+let transcoder;
+export function enableKTX(renderer) {
+  transcoder = new KTX2Loader()
+    .setTranscoderPath("./basis/")
+    .setWorkerLimit(2)
+    .detectSupport(renderer);
+}
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
@@ -37,7 +47,10 @@ export async function rig(c, file, dir) {
       if (!/^(blob:|data:)/.test(url)) throw Error("Gömülü dokulu GLB seçin");
       return url;
     });
-  const loader = new GLTFLoader(manager).setDRACOLoader(draco);
+  const loader = new GLTFLoader(manager)
+    .setDRACOLoader(draco)
+    .setMeshoptDecoder(MeshoptDecoder);
+  if (transcoder) loader.setKTX2Loader(transcoder);
 
   const model = (
     file
@@ -56,13 +69,13 @@ export async function rig(c, file, dir) {
   root.add(body);
   body.add(fit);
   fit.add(model);
-  let box = new T.Box3().setFromObject(model),
+  let box = new T.Box3().setFromObject(model, true),
     size = box.getSize(new T.Vector3());
   if (size.x > size.z) fit.rotation.y = Math.PI / 2;
   let scale = c.length / Math.max(size.x, size.z);
   if (!Number.isFinite(scale)) throw Error("Geçersiz model");
   fit.scale.setScalar(scale);
-  box.setFromObject(fit);
+  box.setFromObject(fit, true);
   let center = box.getCenter(new T.Vector3());
   fit.position.set(-center.x, -box.min.y, -center.z);
   let skin = c.skin ? new T.TextureLoader().load(dir + c.skin) : null;
@@ -70,50 +83,96 @@ export async function rig(c, file, dir) {
     skin.flipY = false;
     skin.colorSpace = T.SRGBColorSpace;
   }
-  let paint = [],
+  let headlights = [],
+    paint = [],
     rims = [],
     factoryRims = [],
     custom = [];
   model.traverse((o) => {
-    let id = ids.find((id) =>
-      o.name
-        .toLowerCase()
-        .replace(/[. -]/g, "_")
-        .match(new RegExp("^" + id + "(_?0*1)?$")),
-    );
+    const name = o.name.toLowerCase().replace(/[. -]/g, "_");
+    let id = ids.find((id) => name === id || name === id + "_001");
+    if (/^(caliper|brake_disc)(_(fl|fr|rl|rr))?$/.test(name)) id = name;
     if (id) parts[id] ??= o;
     if (!o.isMesh) return;
     o.castShadow = o.receiveShadow = true;
-    if (o.material?.name === "rim") factoryRims.push(o);
-    for (let m of [].concat(o.material)) {
-      if (/paint|bodycolor/i.test(m.name)) {
-        paint.push(m);
-        if (skin) m.map = skin;
+    if (name === "license_plate") o.visible = false;
+    const materials = [].concat(o.material).map((old) => {
+      let m = old;
+      if (/paint|body_?color|^glass/i.test(m.name)) {
+        if (!m.isMeshPhysicalMaterial) {
+          m = new T.MeshPhysicalMaterial();
+          T.MeshStandardMaterial.prototype.copy.call(m, old);
+        }
+        m.envMapIntensity = 1.1;
+        if (/glass/i.test(m.name)) {
+          m.transmission = 0;
+          m.transparent = true;
+          m.opacity = 0.53;
+          m.depthWrite = false;
+          m.roughness = 0.09;
+          m.color.set(0x516373);
+          m.metalness = 0.58;
+        } else {
+          m.clearcoat = 1;
+          m.clearcoatRoughness = 0.04;
+          m.metalness = 0.76;
+          m.roughness = 0.27;
+          if (!/^paint 2/i.test(m.name)) paint.push(m);
+          else m.color.set(0x25292c);
+          if (skin) m.map = skin;
+        }
       }
-      if (/rim/i.test(m.name)) rims.push(m);
-      if (/tail/i.test(m.name)) tails.push(m);
-    }
-    if (!Array.isArray(o.material) && /paint|glass/i.test(o.material.name)) {
-      let m = new T.MeshPhysicalMaterial();
-      T.MeshStandardMaterial.prototype.copy.call(m, o.material);
-      m.clearcoat = 1;
-      m.clearcoatRoughness = 0.13;
-      m.envMapIntensity = 1.65;
-      o.material = m;
-      if (/paint/i.test(m.name)) paint.push(m);
-    }
+      if (/rim/i.test(m.name) || /^rim/.test(name)) {
+        rims.push(m);
+        factoryRims.push(o);
+      }
+      if (/tail|brakelight/i.test(m.name)) tails.push(emitter(m));
+      if (/headlight|projector/i.test(m.name)) headlights.push(emitter(m));
+      return m;
+    });
+    o.material = Array.isArray(o.material) ? materials : materials[0];
   });
+  fit.updateMatrixWorld(true);
+  const fixed = [];
   ids.slice(0, 4).forEach((id, i) => {
     const o = parts[id];
     if (!o) return;
     let pivot = new T.Group();
     pivot.position.copy(
-      new T.Box3().setFromObject(o).getCenter(new T.Vector3()),
+      new T.Box3().setFromObject(o, true).getCenter(new T.Vector3()),
     );
     root.add(pivot);
     pivot.attach(o);
     wheels[i] = pivot;
-    if (!file && dir.endsWith("/16/")) {
+    pivot.userData.h = pivot.position.y;
+    let hub = new T.Group();
+    hub.position.copy(pivot.position);
+    root.add(hub);
+    fixed[i] = hub;
+    let suffix = id.slice(-2);
+    let pad = parts["caliper_" + suffix],
+      disc = parts["brake_disc_" + suffix];
+    for (let [key, target] of [
+      ["caliper", hub],
+      ["brake_disc", pivot],
+    ]) {
+      let child = parts[key + "_" + suffix] || o.getObjectByName(key);
+      if (!child && parts[key]) {
+        const pos = new T.Box3()
+          .setFromObject(parts[key], true)
+          .getCenter(new T.Vector3());
+        if (pos.distanceTo(pivot.position) < 0.45) child = parts[key];
+      }
+      if (child) target.attach(child);
+    }
+    let rim = o.getObjectByName("rim_" + suffix);
+    if (rim) {
+      factoryRims.push(rim);
+    }
+    if (
+      rim ||
+      o.getObjectByProperty("isMesh", true)?.material?.name === "rim"
+    ) {
       let face = new T.Group(),
         metal = new T.MeshStandardMaterial({
           metalness: 0.82,
@@ -123,8 +182,16 @@ export async function rig(c, file, dir) {
       custom.push(face);
       pivot.add(face);
       let s = i % 2 ? 1 : -1;
+      face.scale.setScalar(pivot.position.y / 0.29);
+      const lip = new T.Mesh(new T.TorusGeometry(0.215, 0.013, 10, 48), metal);
+      lip.rotation.y = Math.PI / 2;
+      lip.position.x = s * 0.088;
+      face.add(lip);
       for (let j = 0; j < 5; j++) {
-        let spoke = new T.Mesh(new T.BoxGeometry(0.032, 0.215, 0.057), metal);
+        let spoke = new T.Mesh(
+          new T.CylinderGeometry(0.017, 0.031, 0.221, 14),
+          metal,
+        );
         let r = (j * 2 * Math.PI) / 5;
         spoke.position.set(s * 0.085, 0.093 * Math.cos(r), 0.093 * Math.sin(r));
         spoke.rotation.x = r;
@@ -140,7 +207,8 @@ export async function rig(c, file, dir) {
     }
   });
   if (parts.steering_wheel)
-    parts.steering_wheel.userData.home = parts.steering_wheel.rotation.z;
+    parts.steering_wheel.userData.home =
+      parts.steering_wheel.quaternion.clone();
   body.traverse((o) => {
     if (o.isMesh && !o.isSkinnedMesh) damageable.push(o);
   });
@@ -148,28 +216,49 @@ export async function rig(c, file, dir) {
     new T.PlaneGeometry(0.55, 0.134),
     new T.MeshBasicMaterial(),
   );
-  plate.position.set(0, 0.73, c.length / 2 + 0.034);
+  plate.position.set(0, 0.32, c.length / 2 + 0.012);
   body.add(plate);
-  let bulbs = [];
-  for (let s of [-1, 1]) {
-    let sp = new T.Sprite(
-      new T.SpriteMaterial({
-        map: glow,
-        blending: T.AdditiveBlending,
-        depthWrite: false,
-        color: 0xff2511,
-      }),
+  const front = plate.clone();
+  front.rotation.y = Math.PI;
+  front.position.z *= -1;
+  body.add(front);
+  const flame = new T.Sprite(
+    new T.SpriteMaterial({
+      map: glow,
+      blending: T.AdditiveBlending,
+      depthWrite: false,
+      color: new T.Color(13, 4, 0.6),
+    }),
+  );
+  flame.material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <fog_fragment>",
+      "#include <fog_fragment>\n gl_FragColor.a*=1.25;",
     );
-    sp.position.set(s * 0.59, 0.75, c.length / 2 + 0.06);
-    bulbs.push(sp);
-    body.add(sp);
-    let head = sp.clone();
-    head.material = sp.material.clone();
-    head.material.color.set(0xffefce);
-    head.position.z *= -1;
-    body.add(head);
-  }
+  };
+  flame.position.set(0.37, 0.22, c.length / 2 + 0.11);
+  body.add(flame);
+  const ao = canvas((g) => {
+    const grad = g.createRadialGradient(64, 64, 25, 64, 64, 64);
+    grad.addColorStop(0, "white");
+    grad.addColorStop(0.53, "#ffffffcf");
+    grad.addColorStop(1, "#fff0");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 128, 128);
+  });
+  const contact = new T.Mesh(
+    new T.PlaneGeometry(3.42, c.length * 1.44),
+    new T.MeshBasicMaterial({
+      map: ao,
+      color: 0,
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+  contact.rotation.x = -Math.PI / 2;
+  root.add(contact);
   function settings() {
+    front.visible = c.frontPlate && parts.bumper_f?.visible !== false;
     custom.forEach((o) => (o.visible = c.style === "5 kol"));
     if (custom.length)
       factoryRims.forEach((o) => (o.visible = c.style !== "5 kol"));
@@ -211,6 +300,7 @@ export async function rig(c, file, dir) {
       o.rotation.copy(o.userData.rot);
     }
     plate.visible = true;
+    front.visible = c.frontPlate;
   }
   return {
     root,
@@ -225,6 +315,16 @@ export async function rig(c, file, dir) {
       for (let o of damageable) {
         if (!o.userData.original) {
           o.geometry = o.geometry.clone();
+          let source = o.geometry.attributes.position;
+          if (source.isInterleavedBufferAttribute || source.normalized) {
+            let plain = new T.Float32BufferAttribute(
+              new Float32Array(source.count * 3),
+              3,
+            );
+            for (let j = 0; j < source.count; j++)
+              plain.setXYZ(j, source.getX(j), source.getY(j), source.getZ(j));
+            o.geometry.setAttribute("position", plain);
+          }
           o.userData.original = o.geometry.attributes.position.array.slice();
         }
         let mat = new T.Matrix4().multiplyMatrices(inv, o.matrixWorld),
@@ -271,6 +371,7 @@ export async function rig(c, file, dir) {
             });
             o.visible = false;
             if (id === "bumper_r") plate.visible = false;
+            if (id === "bumper_f") front.visible = false;
           }
         }
       if (speed > 8)
@@ -301,16 +402,33 @@ export async function rig(c, file, dir) {
       a.w.forEach((w, i) => {
         let p = wheels[i];
         if (!p) return;
-        p.position.y = c.radius + Math.max(-c.travel, w.h - a.y);
+        p.position.y = p.userData.h + Math.max(-c.travel, w.h - a.y);
+        fixed[i].position.y = p.position.y;
+        fixed[i].rotation.set(0, -w.steer, w.camber, "YZX");
         p.rotation.set(-w.phase, -w.steer, w.camber, "YZX");
       });
       let sw = parts.steering_wheel;
-      if (sw) sw.rotation.z = sw.userData.home - a.steer * 10;
+      if (sw) {
+        sw.quaternion.copy(sw.userData.home);
+        if (
+          sw.name === "steering_wheel" &&
+          model.getObjectByName("BodyHeadlights")
+        )
+          sw.rotateY(a.steer * 9);
+        else sw.rotateZ(-a.steer * 10);
+      }
+      contact.position.y = 0.018 - a.y;
+      contact.material.opacity = Math.min(1, 0.97 - a.y);
+      flame.visible = a.flash > 0.003;
+      flame.scale.setScalar(0.28 + a.flash * 8);
+      headlights.forEach((m) => {
+        m.emissive?.set(0xdbeaff);
+        m.emissiveIntensity = a.lights ? 7 : 0.04;
+      });
       tails.forEach((m) => {
         m.emissive?.set(0xff1200);
-        m.emissiveIntensity = 0.35 + brake * 2;
+        m.emissiveIntensity = (a.lights ? 2.1 : 0.68) + brake * 10;
       });
-      bulbs.forEach((b) => b.scale.setScalar(0.44 + brake * 0.94));
     },
   };
 }

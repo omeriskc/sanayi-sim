@@ -1,1 +1,27 @@
-{ "facade": "", "asphalt": "", "satellite": "" }
+{
+  "dosab_asphalt": {
+    "map": "base.jpg",
+    "normalMap": "normal.jpg",
+    "roughnessMap": "arm.jpg",
+    "aoMap": "arm.jpg"
+  },
+  "worn": {
+    "map": "base.jpg",
+    "normalMap": "normal.jpg",
+    "roughnessMap": "arm.jpg",
+    "aoMap": "arm.jpg"
+  },
+  "facades": {
+    "map": "base.jpg",
+    "normalMap": "normal.jpg",
+    "roughnessMap": "arm.jpg",
+    "aoMap": "arm.jpg"
+  },
+  "ground": {
+    "map": "base.jpg",
+    "normalMap": "normal.jpg",
+    "roughnessMap": "arm.jpg",
+    "aoMap": "arm.jpg"
+  },
+  "satellite": ""
+}
