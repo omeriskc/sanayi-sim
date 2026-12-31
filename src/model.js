@@ -1,3 +1,4 @@
+import { sedan } from "./sedan.js";
 import { crumpleZone } from "./damage.js";
 import { emitter } from "./emission.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
@@ -53,11 +54,13 @@ export async function rig(c, file, dir) {
     .setMeshoptDecoder(MeshoptDecoder);
   if (transcoder) loader.setKTX2Loader(transcoder);
 
-  const model = (
-    file
-      ? await loader.parseAsync(await file.arrayBuffer(), "")
-      : await loader.loadAsync(dir + c.model)
-  ).scene;
+  const model =
+    !file && !c.model
+      ? sedan(c)
+      : (file
+          ? await loader.parseAsync(await file.arrayBuffer(), "")
+          : await loader.loadAsync(dir + c.model)
+        ).scene;
   const root = new T.Group(),
     body = new T.Group(),
     fit = new T.Group(),

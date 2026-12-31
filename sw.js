@@ -1,4 +1,4 @@
-const key = "sanayi-ce15def89b0d14e0";
+const key = "sanayi-15f4d21ea16d06f6";
 self.oninstall = (e) =>
   e.waitUntil(
     caches

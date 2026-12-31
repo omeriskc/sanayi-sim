@@ -41,10 +41,12 @@ async function boot() {
     world(scene),
   ]);
   const catalogue = await (await fetch("./cars.json")).json();
-  const fallback = !catalogue.includes(
-    new URL(dir + c.model, location.href).pathname.split("/cars/").pop(),
-  );
-  if (fallback) c.model = "../concept.glb";
+  const fallback =
+    !!c.model &&
+    !catalogue.includes(
+      new URL(dir + c.model, location.href).pathname.split("/cars/").pop(),
+    );
+  if (fallback) c.model = null;
 
   let pending = null,
     lastHit = -Infinity,
@@ -86,7 +88,7 @@ async function boot() {
       $("info").textContent =
         (file?.name ||
           (fallback
-            ? "Concept gövde • " +
+            ? "Sedan gövde • " +
               c.name +
               " fizik profili. Kendi GLB dosyanı seçebilirsin."
             : c.name)) +
@@ -130,7 +132,7 @@ async function boot() {
   let last = performance.now(),
     acc = 0,
     next = 0;
-  tell("V2.2 · " + c.name + (fallback ? " · Concept gövde" : ""));
+  tell("V2.2 · " + c.name + (fallback ? " · Sedan gövde" : ""));
   function frame(t) {
     let dt = Math.min(0.1, (t - last) * 0.001);
     last = t;

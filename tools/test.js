@@ -162,3 +162,56 @@ for (let cycle = 0; cycle < 10; cycle++) {
   assert.deepEqual(vertices(), pos);
 }
 console.log("10 sign crashes, reverse impacts and repairs OK");
+
+for (const name of ["concept", "g20", "m340i", "sahin"]) {
+  const config = JSON.parse(
+    fs.readFileSync("assets/cars/" + name + "/car.json"),
+  );
+  config.model = null;
+  const built = await rig(config, null, "");
+  const driver = new Vehicle(config);
+  const garage = new Scene();
+  garage.add(built.root);
+  built.settings();
+  built.update(driver, 0.8, 0.016);
+  for (const id of ["wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"]) {
+    const pivot = built.parts[id].parent;
+    assert(Math.abs(Math.abs(pivot.position.z) * 2 - config.wheelbase) < 0.01);
+    assert(Math.abs(pivot.userData.h - config.radius) < 0.01);
+  }
+  const home = built.parts.bumper_f.parent;
+  built.damage(driver, -0.5, -2, 28);
+  assert.equal(built.parts.bumper_f.parent, garage);
+  built.restore();
+  assert.equal(built.parts.bumper_f.parent, home);
+}
+assert.equal(map.height(0, -3.945), 0);
+assert.equal(map.height(96, -6.057), 0.045);
+assert.equal(map.height(130, -6.82), 0);
+assert.equal(map.height(-235.8, 86), 0.13);
+assert.equal(map.height(-193.8, -78), 0.13);
+function blocked(x, z) {
+  const car = new Vehicle(c);
+  Object.assign(car, { x, z, heading: Math.PI / 2 });
+  map.update(car, 0, false);
+  map.collide(car, () => {});
+  return Math.hypot(car.x - x, car.z - z) > 0.001;
+}
+for (let x = -60; x < 390; x += 2)
+  assert(
+    !blocked(x, x < 130 ? -3.945 - x * 0.022 : -6.82 - (x - 130) * 0.015),
+    x,
+  );
+assert(blocked(72, 6.28));
+assert(!blocked(12, -190));
+assert(blocked(25, -190));
+console.log("Sedan wheels, impact, repair and DOSAB contact checks OK");
+for (let v = 15; v < 158; v += 2) {
+  const r = -Math.atan(0.157);
+  for (const u of [-3.8, 3.8]) {
+    const x = -222.3 + u * Math.cos(r) + v * Math.sin(r),
+      z = -u * Math.sin(r) + v * Math.cos(r);
+    assert(!blocked(x, z), "Yonca at " + v);
+    assert.equal(map.height(x, z), 0);
+  }
+}

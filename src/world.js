@@ -1,3 +1,4 @@
+import { islandHeight } from "./landmarks.js";
 import { avenue, inAvenue, kerb } from "./avenue.js";
 import { emitter } from "./emission.js";
 import { surfaces } from "./surfaces.js";
@@ -56,7 +57,7 @@ export async function world(scene) {
       const main =
         name === "Mustafa Karaer Caddesi" &&
         inAvenue((x + a) * 0.5, (z + b) * 0.5);
-      const span = main ? 8.45 : width;
+      const span = main ? 8.45 : name === "Yonca Sokağı" ? 8.4 : width;
       segments.push({ a, b, dx, dz, len, width: span, name });
       box(
         (a + x) / 2,
@@ -83,7 +84,12 @@ export async function world(scene) {
       for (let j = 17; j < len - 6; j += 42) {
         let X = a + dx * j + dz * (width / 2 + 1),
           Z = b + dz * j - dx * (width / 2 + 1);
-        if (inAvenue(X, Z)) continue;
+        if (
+          inAvenue(X, Z) ||
+          name === "Mustafa Karaer Caddesi" ||
+          name === "Yonca Sokağı"
+        )
+          continue;
         poles.push([X, Z]);
         box(X, 4, Z, 0.24, 8, 0.24, 0x515457);
         box(X - dz, 8, Z + dx, 2.4, 0.11, 0.12, 0x313840, r);
@@ -110,7 +116,8 @@ export async function world(scene) {
   }
   // Follow surveyed edges. Use thin collision surfaces so concave yards remain open.
   for (let pts of data.buildings) {
-    let h = 7 + (pts.length % 9);
+    const yonca = pts.some(([x, z]) => x === -242.9 && z === 28.33);
+    let h = yonca ? 9 : 7 + (pts.length % 9);
     let shape = new T.Shape(pts.map(([x, z]) => new T.Vector2(x, -z)));
     let roof = new T.Mesh(
       new T.ShapeGeometry(shape),
@@ -128,6 +135,42 @@ export async function world(scene) {
         r = atan2(a - x, b - z);
       if (l < 0.1) return;
       obstacle((x + a) / 2, (z + b) / 2, 0.25, l, r);
+      if (yonca) {
+        const X = (a + x) / 2,
+          Z = (b + z) / 2;
+        box(X, 4.5, Z, 0.25, 9, l, 0xc5c6c4, r);
+        box(X, 6.1, Z, 0.36, 1.05, l, 0x40505b, r);
+        box(X, 9, Z, 0.39, 0.17, l, 0x717879, r);
+        if (X > -280) {
+          for (let j = 0.2; j < l; j += 0.46)
+            box(
+              x + ((a - x) * j) / l,
+              4.5,
+              z + ((b - z) * j) / l,
+              0.3,
+              9,
+              0.06,
+              0x999fa0,
+              r,
+            );
+          for (let j = 0; j < l; j += 2.8)
+            box(
+              x + ((a - x) * j) / l,
+              6.1,
+              z + ((b - z) * j) / l,
+              0.41,
+              1.1,
+              0.09,
+              0xd3d4cf,
+              r,
+            );
+          if (l > 60) {
+            box(X, 2.56, Z, 0.5, 5.12, 8, 0x242b31, r);
+            box(X, 5.26, Z, 3, 0.19, 9, 0x50565a, r);
+          }
+        }
+        return;
+      }
       let n = Math.ceil(l / 17);
       for (let j = 0; j < n; j++) {
         const X = x + ((a - x) * (j + 0.5)) / n,
@@ -153,6 +196,11 @@ export async function world(scene) {
   // Fill unmapped lots without blocking roads.
   for (let x = -1360; x < 1610; x += 75)
     for (let z = -1840; z < 1540; z += 67) {
+      if (
+        (x > -350 && x < 40 && z > -80 && z < 190) ||
+        (Math.abs(x) < 90 && Math.abs(z + 215) < 65)
+      )
+        continue;
       if (clear(x, z, 29) && !blocks.some((b) => hypot(x - b.x, z - b.z) < 38))
         factory(x, z, 44, 32, 10 + abs(z % 7), 0);
     }
@@ -235,7 +283,7 @@ export async function world(scene) {
       for (let [a, b] of humps)
         if (abs(z - b) < 4 && abs(x - a) < 0.7)
           return 0.105 * cos((x - a) * 2.244) ** 2;
-      return kerb(x, z);
+      return kerb(x, z) || islandHeight(x, z);
     },
     update(car, wet, night) {
       let { x, z } = car;

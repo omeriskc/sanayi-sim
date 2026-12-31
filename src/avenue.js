@@ -1,3 +1,4 @@
+import { landmarks } from "./landmarks.js";
 import * as T from "three";
 const PI = Math.PI;
 const roadsZ = (x) => (x < 130 ? 0.19 - x * 0.021 : -2.55 - (x - 130) * 0.018);
@@ -13,17 +14,22 @@ function pavement(file, repeat) {
   tex.anisotropy = 4;
   return new T.MeshStandardMaterial({ map: tex });
 }
-// Planters and kerbs use the same elevations as the four independent wheel contacts.
+const strip = (x) => (x >= 84 && x <= 110) || (x >= 154 && x <= 182);
+function walk(x) {
+  return (
+    x >= -67 &&
+    x < 399 &&
+    Math.abs(x - 130) >= 10 &&
+    Math.abs(x - 30) >= 10 &&
+    Math.abs(((x + 10) % 68) - 34) >= 5
+  );
+}
 export function kerb(x, z) {
-  if (x < -67 || x > 400 || Math.abs(x - 130) < 9) return 0;
-  const inside = Math.abs(z - divider(x));
-  const rise = (d) => Math.max(0, Math.min(1, d / 0.17));
-  if (inside < 0.69) return 0.125 * rise(0.69 - inside);
+  const tile = 2 * Math.floor((x + 1) / 2);
+  if (tile < -66 || tile > 398 || Math.abs(tile - 130) < 10) return 0;
+  if (strip(tile) && Math.abs(z - divider(x)) < 0.19) return 0.045;
   const side = z - roadsZ(x);
-  if (Math.abs(x - 30) < 10 || Math.abs(((x + 10) % 68) - 34) < 5) return 0;
-  if (side > 4.14 && side < 6.86)
-    return 0.145 * rise(Math.min(side - 4.14, 6.86 - side));
-  return 0;
+  return walk(tile) && side > 4.22 && side < 5.98 ? 0.14 : 0;
 }
 function grove(scene, file, items, shrub = false) {
   const tex = new T.TextureLoader().load("./textures/" + file + ".png");
@@ -146,50 +152,33 @@ export function avenue(
   const lawn = pavement("grass_ground", [1, 2]),
     pave = pavement("concrete_pavement_02", [1, 1.45]);
   const steel = 0x5a6268,
-    white = 0xd2cdbf,
-    gold = 0xdc9c31;
-  const grassShadow = new T.MeshBasicMaterial({
-    color: 0x151e0d,
-    transparent: true,
-    opacity: 0.14,
-    depthWrite: false,
-  });
+    white = 0xd2cdbf;
+  landmarks(scene, box, obstacle, mat, trees, shrubs, lawn, pave, poles, sign);
   for (let x = -66; x < 400; x += 2) {
     if (Math.abs(x - 130) < 10) continue;
-    let z = divider(x),
+    const z = divider(x),
       r = PI / 2 + (x < 130 ? 0.022 : 0.015);
-    box(x, 0.028, z, 1.22, 0.18, 2.04, lawn, r);
-    for (let s of [-1, 1]) {
-      box(
-        x,
-        0.05,
-        z + s * 0.57,
-        0.21,
-        0.195,
-        2,
-        x % 4 === 0 ? white : 0x505453,
-        r,
-      );
-      box(x, 0.003, z + s * 0.88, 0.09, 0.009, 2.02, 0xe2ddd3, r);
+    // Overlap the two surveyed carriageways across their varying separation.
+    box(x, -0.036, z, 2, 0.06, 2.04, mat.asphalt, r);
+    if (strip(x)) {
+      box(x, 0.0225, z, 0.38, 0.045, 2, white, r);
+      if (x % 4 === 0) {
+        box(x, 0.43, z, 0.095, 0.78, 0.095, 0xd63b29);
+        for (const y of [0.49, 0.68]) box(x, y, z, 0.1, 0.085, 0.1, 0xf5eee2);
+      }
     }
-    if (x % 12 === 0) {
-      trees.push([x, z, 6.6 + 1.36 * Math.sin(x), 0.12]);
-      obstacle(x, z, 0.19, 0.19);
-      box(x, 0.123, z, 1.05, 0.004, 1.81, grassShadow, r);
-    } else shrubs.push([x, z, 0.8 + 0.19 * Math.sin(x * 0.4), 0.1]);
-    let side = roadsZ(x);
-    if (!kerb(x, side + 5)) continue;
-    box(x, 0.028, side + 5.5, 2.64, 0.226, 2.02, pave, r);
-    box(x, 0.077, side + 4.22, 0.18, 0.18, 2, 0xa9a9a1, r);
-    box(x, 0.146, side + 5.04, 0.22, 0.008, 2.01, 0xd2a14c, r);
-    if (x % 14 === 0 && Math.abs(x - 12) > 3 && Math.abs(x) > 4) {
-      box(x, 0.153, side + 6.1, 1.22, 0.026, 1.67, lawn, r);
-      trees.push([x, side + 6.1, 7.7 + 1.3 * Math.sin(x), 0.14]);
-      obstacle(x, side + 6.1, 0.22, 0.22);
+    if (!walk(x)) continue;
+    const edge = roadsZ(x);
+    box(x, 0.067, edge + 5.1, 1.76, 0.14, 2, pave, r);
+    box(x, 0.07, edge + 4.34, 0.24, 0.14, 2, 0xb7b4aa, r);
+    box(x, 0.07, edge + 4.78, 0.62, 0.14, 2, 0xa34e44, r);
+    if (x % 28 === 0 && Math.abs(x) > 6 && Math.abs(x - 72) > 7) {
+      trees.push([x, edge + 5.68, 6 + 0.9 * Math.sin(x), 0.14]);
+      obstacle(x, edge + 5.68, 0.22, 0.22);
     }
   }
-  for (let x of [-49, -13, 23, 59, 95, 157, 193, 229, 265, 301, 337, 373]) {
-    const z = divider(x);
+  for (let x of [-49, -13, 59, 95, 157, 193, 229, 265, 301, 337, 373]) {
+    const z = divider(x) - 9.55;
     poles.push([x, z]);
     box(x, 4.82, z, 0.153, 9.5, 0.153, steel);
     box(x, 9.43, z, 0.135, 0.11, 4.84, steel);
@@ -222,7 +211,7 @@ export function avenue(
   for (let x of [53, 148, 394]) {
     const z = roadsZ(x);
     for (let s of [-1, 1]) {
-      const l = s < 0 ? divider(x) : z + 4.65;
+      const l = s < 0 ? divider(x) - 9 : z + 4.65;
       box(x, 2.26, l, 0.12, 4.6, 0.12, steel);
       box(x, 3.65, l, 0.42, 1.42, 0.56, 0x191e21);
       for (let j = 0; j < 3; j++)
@@ -271,6 +260,7 @@ export function avenue(
   // Secondary streets get shorter tree lines and independent crossing markings.
   for (const seg of segments) {
     const { a, b, dx, dz, width, len } = seg;
+    if (seg.name === "Yonca Sokağı") continue;
     if (len < 25 || width < 9) continue;
     const rot = Math.atan2(dx, dz);
     for (let j = 12; j < len - 7; j += 22) {

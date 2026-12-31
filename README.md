@@ -4,7 +4,7 @@
 
 Bursa Demirtaş Organize Sanayi Bölgesi'nin açık yol verisini kullanan tek oyunculu sürüş simülasyonu. WebGL 2 ve modern bir tarayıcı gerekir. Model dosyaları cihazda işlenir. Oyunun çalışması için ayrı oyun sunucusu gerekmez.
 
-**Görsel gövde ve fizik profili ayrı seçilir.** Depoda Eric Chadwick'in ayrıntılı [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept) modelinin uyarlaması vardır. BMW ve Tofaş gövdeleri pakete dahil değildir. Model yoksa ilgili motor ve şasi profili Concept gövdeyle çalışır. Garaj bunu bildirir. Profil değerleri oyun için oluşturulmuş yaklaşık parametrelerdir. Üretici verisiyle kalibre edilmiş araç, dyno ölçümü veya gerçek ECU yazılımı değildir.
+**Görsel gövde ve fizik profili ayrı seçilir.** Varsayılan gövde, proje geçmişindeki S16 sedanından üretilir. Özel GLB bulunmadığında aynı sedan seçili profilin uzunluğu, dingil mesafesi ve lastik yarıçapına uyarlanır. BMW ve Tofaş gövdeleri pakete dahil değildir. Profil değerleri oyun için oluşturulmuş yaklaşık parametrelerdir. Üretici verisiyle kalibre edilmiş araç, dyno ölçümü veya gerçek ECU yazılımı değildir.
 
 ## Proje
 
