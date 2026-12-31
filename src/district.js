@@ -37,7 +37,7 @@ export function sign(
   board.rotation.y = rot;
   scene.add(board);
 }
-function trailer(skin) {
+export function trailer(skin) {
   // Single static draw per material for the articulated vehicle.
   const batches = new Map(),
     group = new T.Group();
